@@ -8,17 +8,17 @@
 {{LEGAL_SEO_HEAD}}
   <meta name="theme-color" content="#0B1424" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="assets/css/{{CSS_FILE}}" />
+  <link rel="stylesheet" href="/assets/css/{{CSS_FILE}}" />
 </head>
 <body class="min-h-screen bg-white text-ink flex flex-col antialiased">
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="./" class="flex items-center gap-2.5 min-w-0">
+      <a href="/" class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-md bg-navy-900 overflow-hidden border border-gold-500/35 shrink-0">
-          <img src="assets/images/ganesh-logo.png" alt="Sree Ganesh Travels emblem" width="36" height="36" class="w-full h-full object-cover" />
+          <img src="/assets/images/ganesh-logo.png" alt="Sree Ganesh Travels emblem" width="36" height="36" class="w-full h-full object-cover" />
         </div>
         <div class="min-w-0">
           <div class="font-display font-extrabold text-navy-900 text-sm sm:text-base leading-tight truncate">Sree Ganesh Travels</div>
@@ -29,7 +29,7 @@
         <a href="tel:+918897475573" class="hidden sm:inline-block text-xs sm:text-sm font-semibold text-navy-900 hover:text-gold-600 transition-colors">
           +91 88974 75573
         </a>
-        <a href="./" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+        <a href="/" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold transition-colors">
           &larr; Back to Home
         </a>
       </div>
@@ -66,7 +66,7 @@
           This is a fast, static website hosted on Cloudflare Workers. We do not store your booking form entries in any backend database, do not create user accounts, and do not use advertising or behavioral profiling cookies. All fare calculations run locally inside your browser.
         </p>
         <p class="text-sm text-muted">
-          With your explicit opt-in consent, we use Google Analytics 4 (<code class="text-xs font-semibold text-navy-900">G-SSXZ4C7SMV</code>) with advertising personalization, Google Signals, and automatic form/outbound link collection disabled. Only anonymous interaction events (such as rental mode switches, selected vehicle category, calculated estimate, and call or WhatsApp button clicks) are recorded &mdash; never your name, phone number, pickup or drop addresses, travel dates, or booking message text. If you decline or block analytics, all website and WhatsApp booking features continue to work normally.
+          With your explicit opt-in consent, we use Google Analytics 4 (<code class="text-xs font-semibold text-navy-900">G-SSXZ4C7SMV</code>) with advertising personalization, Google Signals, and automatic form/outbound link collection disabled. First-party Google Analytics cookies (<code class="text-xs font-semibold text-navy-900">_ga</code>) are written only after you tap <em>Accept</em> and help measure pseudonymous interaction counts (such as rental mode switches, selected vehicle category, calculated estimates, and call or WhatsApp button clicks) &mdash; never your name, phone number, pickup or drop addresses, travel dates, or booking message text. You can withdraw consent anytime via <em>Analytics Settings</em> in the footer, which immediately stops further collection and clears accessible first-party analytics cookies. All website and WhatsApp booking features continue to work normally if you decline or block analytics.
         </p>
         <p class="pt-1">
           <button type="button" data-consent-open class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white hover:border-navy-900 text-xs font-semibold text-navy-900 transition-colors">
@@ -110,8 +110,8 @@
     </div>
 
     <div class="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-sm">
-      <a href="terms-of-service.html" class="font-semibold text-navy-900 hover:text-gold-600 underline underline-offset-4">Read Terms of Service &rarr;</a>
-      <a href="./" class="font-semibold text-navy-900 hover:text-gold-600">&larr; Return to Home</a>
+      <a href="/terms-of-service" class="font-semibold text-navy-900 hover:text-gold-600 underline underline-offset-4">Read Terms of Service &rarr;</a>
+      <a href="/" class="font-semibold text-navy-900 hover:text-gold-600">&larr; Return to Home</a>
     </div>
   </main>
 
@@ -119,12 +119,12 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
       <span>&copy; 2026 Sree Ganesh Travels &middot; GSTIN: 36CNRPG1515J1ZV</span>
       <div class="flex items-center gap-4">
-        <a href="privacy-policy.html" class="text-white font-semibold">Privacy Policy</a>
-        <a href="terms-of-service.html" class="hover:text-gold-500 transition-colors">Terms of Service</a>
+        <a href="/privacy-policy" class="text-white font-semibold">Privacy Policy</a>
+        <a href="/terms-of-service" class="hover:text-gold-500 transition-colors">Terms of Service</a>
         <button type="button" data-consent-open class="hover:text-gold-500 transition-colors">Analytics Settings</button>
       </div>
     </div>
   </footer>
-  <script src="assets/js/{{GA4_JS_FILE}}" defer></script>
+  <script src="/assets/js/{{GA4_JS_FILE}}" defer></script>
 </body>
 </html>

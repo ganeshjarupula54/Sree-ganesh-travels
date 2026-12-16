@@ -7,3 +7,11 @@ export function trackEvent(eventName, params = {}) {
     // Analytics failures must never affect site or booking functionality
   }
 }
+
+export function registerRevokeHandler(cb) {
+  try {
+    if (typeof window !== 'undefined' && window.__sgtAnalytics && typeof window.__sgtAnalytics.onRevoke === 'function') {
+      window.__sgtAnalytics.onRevoke(cb);
+    }
+  } catch (_) {}
+}

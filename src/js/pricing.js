@@ -53,19 +53,74 @@ function getOutstationRateInfo(v, acPref) {
 }
 
 function calculateFare(params) {
-  const tripType = params.tripType || 'local';
-  const v = getVehicle(params.vehicleId) || VEHICLES[0];
+  const tripType = params && params.tripType ? String(params.tripType) : '';
+  const v = getVehicle(params && params.vehicleId);
+  if (!v) {
+    return {
+      valid: false,
+      mode: tripType || 'local',
+      vehicle: null,
+      total: null,
+      totalLabel: 'Select a vehicle',
+      error: 'Please select a valid vehicle.'
+    };
+  }
 
   if (tripType === 'local') {
-    const pkg = v.localPackages.find(p => p.id === params.localPkgId) || v.localPackages[0];
+    const reqPkg = params.localPkgId !== undefined && params.localPkgId !== null && params.localPkgId !== '';
+    const pkg = reqPkg
+      ? v.localPackages.find(p => p.id === params.localPkgId) || null
+      : v.localPackages[0];
+    if (!pkg) {
+      return {
+        valid: false,
+        mode: 'local',
+        vehicle: v,
+        total: null,
+        totalLabel: 'Check Package',
+        error: 'Selected rental package is not valid for this vehicle.'
+      };
+    }
+
     const hasExtraKm = v.extraKm !== null;
     const hasExtraHr = v.extraHr !== null;
 
-    const kmParsed = hasExtraKm ? parseStrictNonNegativeInt(params.extraKm, true, LIMITS.MAX_EXTRA_KM) : { valid: true, value: 0, empty: true };
-    const hrParsed = hasExtraHr ? parseStrictNonNegativeInt(params.extraHr, true, LIMITS.MAX_EXTRA_HR) : { valid: true, value: 0, empty: true };
+    const kmParsed = hasExtraKm
+      ? parseStrictNonNegativeInt(params.extraKm, true, LIMITS.MAX_EXTRA_KM)
+      : { valid: true, value: 0, empty: true, tooLarge: false };
+    if (!kmParsed.valid) {
+      return {
+        valid: false,
+        mode: 'local',
+        vehicle: v,
+        pkg,
+        total: null,
+        totalLabel: 'Check Inputs',
+        error: kmParsed.tooLarge
+          ? `Maximum ${LIMITS.MAX_EXTRA_KM.toLocaleString('en-IN')} extra km.`
+          : 'Enter a valid whole number (0 or more) for extra km.'
+      };
+    }
 
-    const extraKm = kmParsed.valid ? kmParsed.value : 0;
-    const extraHr = hrParsed.valid ? hrParsed.value : 0;
+    const hrParsed = hasExtraHr
+      ? parseStrictNonNegativeInt(params.extraHr, true, LIMITS.MAX_EXTRA_HR)
+      : { valid: true, value: 0, empty: true, tooLarge: false };
+    if (!hrParsed.valid) {
+      return {
+        valid: false,
+        mode: 'local',
+        vehicle: v,
+        pkg,
+        total: null,
+        totalLabel: 'Check Inputs',
+        error: hrParsed.tooLarge
+          ? `Maximum ${LIMITS.MAX_EXTRA_HR} extra hours.`
+          : 'Enter a valid whole number (0 or more) for extra hours.'
+      };
+    }
+
+    const extraKm = kmParsed.value;
+    const extraHr = hrParsed.value;
     const extraKmCost = hasExtraKm ? extraKm * v.extraKm : 0;
     const extraHrCost = hasExtraHr ? extraHr * v.extraHr : 0;
     const total = pkg.price + extraKmCost + extraHrCost;
@@ -77,6 +132,7 @@ function calculateFare(params) {
         : 'Tolls, parking and driver food allowance are additional. Urbania extra km and extra hourly charges are subject to enquiry.');
 
     return {
+      valid: true,
       mode: 'local',
       vehicle: v,
       pkg,
@@ -96,12 +152,52 @@ function calculateFare(params) {
   }
 
   if (tripType === 'outstation') {
-    const acPref = v.outstationMode === 'dual' ? (params.acPref === 'non_ac' ? 'non_ac' : 'ac') : 'ac';
+    const rawAc = params.acPref;
+    if (v.outstationMode === 'dual' && rawAc !== undefined && rawAc !== null && rawAc !== '' && rawAc !== 'ac' && rawAc !== 'non_ac') {
+      return {
+        valid: false,
+        mode: 'outstation',
+        vehicle: v,
+        total: null,
+        totalLabel: 'Check Options',
+        error: 'Please choose AC or Non-AC.'
+      };
+    }
+    const acPref = v.outstationMode === 'dual' ? (rawAc === 'non_ac' ? 'non_ac' : 'ac') : 'ac';
     const rateInfo = getOutstationRateInfo(v, acPref);
+
     const daysParsed = parseStrictPositiveInt(params.days, false, LIMITS.MAX_DAYS);
-    const days = daysParsed.valid ? daysParsed.value : 1;
+    if (!daysParsed.valid) {
+      return {
+        valid: false,
+        mode: 'outstation',
+        vehicle: v,
+        rateInfo,
+        total: null,
+        totalLabel: 'Check Inputs',
+        error: daysParsed.tooLarge
+          ? `Maximum online booking is ${LIMITS.MAX_DAYS} days. Please contact us for longer contracts.`
+          : 'Travel days must be a positive whole number.'
+      };
+    }
+
     const distParsed = parseStrictNonNegativeInt(params.estKm, true, LIMITS.MAX_EST_DISTANCE);
-    const hasEstKm = distParsed.valid && !distParsed.empty && distParsed.value > 0;
+    if (!distParsed.valid) {
+      return {
+        valid: false,
+        mode: 'outstation',
+        vehicle: v,
+        rateInfo,
+        total: null,
+        totalLabel: 'Check Inputs',
+        error: distParsed.tooLarge
+          ? `Maximum estimated distance is ${LIMITS.MAX_EST_DISTANCE.toLocaleString('en-IN')} km.`
+          : 'Enter a whole number of kilometres or leave blank.'
+      };
+    }
+
+    const days = daysParsed.value;
+    const hasEstKm = !distParsed.empty && distParsed.value > 0;
     const estKm = hasEstKm ? distParsed.value : null;
 
     const minBillableKm = days * 300;
@@ -111,6 +207,7 @@ function calculateFare(params) {
     const exclusions = 'Tolls, border tax, parking charges and driver allowance (batta) are additional. Final distance, billing duration and total fare are subject to confirmation by Sree Ganesh Travels.';
 
     return {
+      valid: true,
       mode: 'outstation',
       vehicle: v,
       rateInfo,
@@ -126,12 +223,24 @@ function calculateFare(params) {
     };
   }
 
+  if (tripType === 'airport' || tripType === 'railway' || tripType === 'corporate') {
+    return {
+      valid: true,
+      mode: tripType,
+      vehicle: v,
+      total: null,
+      totalLabel: 'Estimated Fare',
+      exclusions: 'Custom quote will be shared by Sree Ganesh Travels based on your pickup, destination and schedule.'
+    };
+  }
+
   return {
-    mode: tripType,
+    valid: false,
+    mode: tripType || 'unknown',
     vehicle: v,
     total: null,
-    totalLabel: 'Estimated Fare',
-    exclusions: 'Custom quote will be shared by Sree Ganesh Travels based on your pickup, destination and schedule.'
+    totalLabel: 'Check Travel Type',
+    error: 'Please select a valid travel type.'
   };
 }
 

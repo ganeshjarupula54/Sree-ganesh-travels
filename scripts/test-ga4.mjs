@@ -81,16 +81,36 @@ function createHarness(initialConsent = null) {
     requestIdleCallback: (fn) => fn(),
     console
   };
+  const docCookies = new Map();
   sandbox.window = sandbox;
-  sandbox.location = { protocol: 'https:' };
+  sandbox.location = {
+    protocol: 'https:',
+    origin: 'https://sreeganeshtravels.in',
+    pathname: '/',
+    search: '',
+    href: 'https://sreeganeshtravels.in/'
+  };
   sandbox.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
     setItem: (k, v) => store.set(k, String(v))
   };
   sandbox.document = {
     readyState: 'complete',
+    title: 'Sree Ganesh Travels',
     head: mockHead,
     body: mockBody,
+    get cookie() {
+      return Array.from(docCookies.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+    },
+    set cookie(raw) {
+      const first = String(raw).split(';')[0];
+      const eq = first.indexOf('=');
+      if (eq === -1) return;
+      const k = first.slice(0, eq).trim();
+      const v = first.slice(eq + 1).trim();
+      if (/max-age=0|expires=Thu, 01 Jan 1970/i.test(raw)) docCookies.delete(k);
+      else docCookies.set(k, v);
+    },
     createElement: (tag) => makeEl(tag),
     addEventListener: (ev, fn) => {
       if (!docListeners.has(ev)) docListeners.set(ev, []);
@@ -108,6 +128,7 @@ function createHarness(initialConsent = null) {
   return {
     sandbox,
     store,
+    docCookies,
     appendedScripts,
     createdElements,
     eventEntries
@@ -227,6 +248,46 @@ test('Prevents duplicate booking_started, duplicate fare_calculated, and rapid d
 
   const names = h.eventEntries().map(e => String(e[1]));
   assert.equal(JSON.stringify(names), JSON.stringify(['booking_started', 'fare_calculated', 'fare_calculated', 'phone_click']));
+});
+
+test('Strict per-event schemas reject out-of-enum & out-of-range params, and consent withdrawal purges GA cookies & stops collection', () => {
+  const h = createHarness('granted');
+  h.docCookies.set('_ga', 'GA1.1.123456.789');
+  h.docCookies.set('_ga_SSXZ4C7SMV', 'GS1.1.98765');
+  let revokedCallbackFired = false;
+  h.sandbox.__sgtAnalytics.onRevoke(() => { revokedCallbackFired = true; });
+
+  h.sandbox.__sgtAnalytics.track('fare_calculated', {
+    trip_type: 'helicopter',
+    vehicle_id: 'fake_van',
+    estimated_fare_inr: 99999999,
+    currency: 'USD',
+    days: 2
+  });
+  const ev = h.eventEntries()[0][2];
+  assert.equal(ev.trip_type, undefined, 'Invalid trip_type enum must be rejected');
+  assert.equal(ev.vehicle_id, undefined, 'Invalid vehicle_id enum must be rejected');
+  assert.equal(ev.estimated_fare_inr, undefined, 'Unrealistic fare must be rejected');
+  assert.equal(ev.currency, undefined, 'Non-INR currency must be rejected');
+  assert.equal(ev.days, 2);
+
+  h.sandbox.__sgtAnalytics.revokeConsent();
+  assert.equal(h.store.get('sgt_analytics_consent'), 'denied');
+  assert.equal(h.sandbox['ga-disable-G-SSXZ4C7SMV'], true, 'Withdrawal must enable official ga-disable flag');
+  assert.equal(revokedCallbackFired, true, 'Revoke handlers must fire on withdrawal');
+  assert.equal(h.docCookies.has('_ga'), false, 'Withdrawal must purge accessible _ga cookie');
+  assert.equal(h.docCookies.has('_ga_SSXZ4C7SMV'), false, 'Withdrawal must purge accessible _ga_<id> cookie');
+
+  const countBefore = h.eventEntries().length;
+  h.sandbox.__sgtAnalytics.track('phone_click', { phone_slot: 'primary', link_placement: 'header' });
+  assert.equal(h.eventEntries().length, countBefore, 'Events after withdrawal must be dropped');
+
+  h.sandbox.__sgtAnalytics.openConsent();
+  const acceptBtn = h.createdElements.find(e => e.id === 'sgt-consent-accept');
+  acceptBtn.dispatch('click');
+  assert.equal(h.sandbox['ga-disable-G-SSXZ4C7SMV'], false, 'Re-granting clears ga-disable flag');
+  const configCalls = h.sandbox.dataLayer.map(a => Array.from(a)).filter(c => c[0] === 'config');
+  assert.equal(configCalls.length, 1, 'Re-granting must not emit duplicate gtag config');
 });
 
 console.log(`\nALL ${passed} GA4 TESTS PASSED!`);

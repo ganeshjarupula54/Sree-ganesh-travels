@@ -97,10 +97,12 @@ function setRentalMode(mode) {
   if (modeLocalBtn) {
     modeLocalBtn.classList.toggle('is-selected', !isOut);
     modeLocalBtn.setAttribute('aria-selected', String(!isOut));
+    modeLocalBtn.setAttribute('tabindex', !isOut ? '0' : '-1');
   }
   if (modeOutBtn) {
     modeOutBtn.classList.toggle('is-selected', isOut);
     modeOutBtn.setAttribute('aria-selected', String(isOut));
+    modeOutBtn.setAttribute('tabindex', isOut ? '0' : '-1');
   }
   if (frame) frame.classList.toggle('is-outstation-active', isOut);
 
@@ -167,7 +169,7 @@ function initLoaderAndTabs() {
     }, 320);
   }
 
-  // Rental tab clicks (both top capsules)
+  // Rental tab clicks & WAI-ARIA roving-tabindex keyboard support (Left/Right/Home/End)
   if (modeLocalBtn) {
     modeLocalBtn.addEventListener('click', () => {
       if (state.rentalMode === 'local') return;
@@ -186,6 +188,29 @@ function initLoaderAndTabs() {
         setRentalMode('outstation');
         syncNavbarActive('outstation-rentals');
       });
+    });
+  }
+
+  const tabStrip = document.getElementById('rental-tab-strip');
+  if (tabStrip && modeLocalBtn && modeOutBtn) {
+    tabStrip.addEventListener('keydown', (ev) => {
+      let nextMode = null;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown' || ev.key === 'End') {
+        nextMode = ev.key === 'End' ? 'outstation' : (state.rentalMode === 'local' ? 'outstation' : 'local');
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'Home') {
+        nextMode = ev.key === 'Home' ? 'local' : (state.rentalMode === 'outstation' ? 'local' : 'outstation');
+      }
+      if (!nextMode) return;
+      ev.preventDefault();
+      const targetBtn = nextMode === 'outstation' ? modeOutBtn : modeLocalBtn;
+      if (state.rentalMode !== nextMode) {
+        trackEvent('rental_type_selected', { rental_mode: nextMode, ui_source: 'rental_tabs' });
+        showRoadLoader(nextMode === 'outstation' ? 'Switching to Outstation Rentals...' : 'Switching to Local Rentals...', () => {
+          setRentalMode(nextMode);
+          syncNavbarActive(nextMode === 'outstation' ? 'outstation-rentals' : 'local-rentals');
+        });
+      }
+      targetBtn.focus();
     });
   }
 
@@ -241,6 +266,10 @@ function initLoaderAndTabs() {
         const target = document.querySelector(scrollTargetId);
         if (target) target.scrollIntoView({ behavior: 'auto' });
 
+        if (window.location.hash !== href && history && typeof history.pushState === 'function') {
+          try { history.pushState(null, '', href); } catch (_) {}
+        }
+
         if (href === '#home') {
           const heroMedia = document.getElementById('hero-media');
           if (heroMedia && !reduced) {
@@ -252,6 +281,31 @@ function initLoaderAndTabs() {
       });
     });
   });
+
+  const applyHashState = (hashStr, shouldScroll) => {
+    const clean = String(hashStr || '').trim();
+    if (!clean || clean === '#') return;
+    if (clean === '#outstation-rentals') {
+      setRentalMode('outstation');
+      syncNavbarActive('outstation-rentals');
+      if (shouldScroll) document.getElementById('local-rentals')?.scrollIntoView({ behavior: 'auto' });
+      return;
+    }
+    if (clean === '#local-rentals') {
+      setRentalMode('local');
+      syncNavbarActive('local-rentals');
+      if (shouldScroll) document.getElementById('local-rentals')?.scrollIntoView({ behavior: 'auto' });
+      return;
+    }
+    const target = clean.startsWith('#') ? document.querySelector(clean) : null;
+    if (target) {
+      syncNavbarActive(clean.slice(1));
+      if (shouldScroll) target.scrollIntoView({ behavior: 'auto' });
+    }
+  };
+
+  window.addEventListener('popstate', () => applyHashState(window.location.hash || '#home', true));
+  window.addEventListener('hashchange', () => applyHashState(window.location.hash, true));
 
   // Review buttons & Fleet view-rates feedback
   ['btn-review-mobile', 'btn-review-desktop', 'btn-review-sticky-mobile'].forEach(id => {
@@ -268,7 +322,7 @@ function initLoaderAndTabs() {
     }
   });
 
-  // Handle initial hash (#outstation-rentals) cleanly
+  // Handle initial hash (#outstation-rentals, #booking-section, etc.) cleanly
   if (window.location.hash === '#outstation-rentals') {
     setRentalMode('outstation');
     syncNavbarActive('outstation-rentals');
@@ -278,6 +332,9 @@ function initLoaderAndTabs() {
   } else {
     setRentalMode('local');
     syncNavbarActive('home');
+    if (window.location.hash && window.location.hash !== '#home') {
+      requestAnimationFrame(() => applyHashState(window.location.hash, true));
+    }
   }
 
   updateRentalTopLine();

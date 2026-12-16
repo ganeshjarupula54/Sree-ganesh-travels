@@ -17,6 +17,7 @@ import {
   renderPackagesGridHtml,
   renderFaqsHtml
 } from '../src/js/render-shared.js';
+import { SEO_SERVICE_PAGES } from '../src/js/seo-pages-data.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -149,9 +150,9 @@ test('Numeric upper limits enforce realistic bounds without blocking valid trips
   assert.equal(parseStrictNonNegativeInt(String(LIMITS.MAX_EST_DISTANCE + 1), true, LIMITS.MAX_EST_DISTANCE).valid, false);
 
   const rejectedOut = calculateFare({ tripType: 'outstation', vehicleId: 'sedan', days: 999, estKm: 999999 });
-  assert.equal(rejectedOut.days, 1, 'Outstation calculation must ignore days above MAX_DAYS');
-  assert.equal(rejectedOut.hasEstKm, false, 'Outstation calculation must ignore estKm above MAX_EST_DISTANCE');
-  assert.equal(rejectedOut.minBillableKm, 300);
+  assert.equal(rejectedOut.valid, false, 'Outstation calculation must explicitly reject days above MAX_DAYS');
+  assert.equal(rejectedOut.total, null);
+  assert.ok(typeof rejectedOut.error === 'string' && rejectedOut.error.length > 0);
 
   const boundaryOut = calculateFare({ tripType: 'outstation', vehicleId: 'sedan', days: LIMITS.MAX_DAYS, estKm: LIMITS.MAX_EST_DISTANCE });
   assert.equal(boundaryOut.days, LIMITS.MAX_DAYS);
@@ -198,6 +199,43 @@ test('Shared SSR renderers output all vehicles, packages, FAQs and escape HTML s
   const faqHtml = renderFaqsHtml(null);
   assert.equal([...faqHtml.matchAll(/faq-toggle-btn/g)].length, 5);
   assert.ok(!faqHtml.includes('data-open="true"'), 'All FAQs must start closed when openFaqIndex is null');
+});
+
+test('Explicit rejection of invalid vehicles, packages, AC choices, trip types & malformed numbers (zero silent fallbacks)', () => {
+  const badVeh = calculateFare({ tripType: 'local', vehicleId: 'non_existent_car', localPkgId: '4h40k' });
+  assert.equal(badVeh.valid, false);
+  assert.equal(badVeh.total, null);
+  assert.ok(badVeh.error);
+
+  const badPkg = calculateFare({ tripType: 'local', vehicleId: 'sedan', localPkgId: '99h99k' });
+  assert.equal(badPkg.valid, false);
+  assert.equal(badPkg.total, null);
+
+  const badExtras = calculateFare({ tripType: 'local', vehicleId: 'sedan', localPkgId: '4h40k', extraKm: -5, extraHr: 0 });
+  assert.equal(badExtras.valid, false);
+  assert.equal(badExtras.total, null);
+
+  const badAc = calculateFare({ tripType: 'outstation', vehicleId: 'tempo_12', acPref: 'invalid_ac', days: 2 });
+  assert.equal(badAc.valid, false);
+  assert.equal(badAc.total, null);
+
+  const badDays = calculateFare({ tripType: 'outstation', vehicleId: 'sedan', days: 0, estKm: 300 });
+  assert.equal(badDays.valid, false);
+  assert.equal(badDays.total, null);
+
+  const badTrip = calculateFare({ tripType: 'helicopter', vehicleId: 'sedan' });
+  assert.equal(badTrip.valid, false);
+  assert.equal(badTrip.total, null);
+});
+
+test('All 7 SEO service pages pull live tariff tables from central VEHICLES without empty or broken output', () => {
+  assert.equal(SEO_SERVICE_PAGES.length, 7);
+  for (const sp of SEO_SERVICE_PAGES) {
+    assert.ok(sp.slug && sp.title && sp.h1 && sp.metaDescription);
+    const tariffHtml = sp.renderTariffHtml();
+    assert.ok(tariffHtml.includes('₹'), `${sp.slug} tariff HTML must include INR pricing`);
+    assert.ok(Array.isArray(sp.faqs) && sp.faqs.length >= 4, `${sp.slug} must have FAQs`);
+  }
 });
 
 console.log(`\nALL ${passed} PRICING & VALIDATION TESTS PASSED!`);

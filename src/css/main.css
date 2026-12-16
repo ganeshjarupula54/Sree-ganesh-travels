@@ -8,63 +8,63 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/inter-latin-400-normal.woff2') format('woff2');
+  src: url('/assets/fonts/inter-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('../fonts/inter-latin-500-normal.woff2') format('woff2');
+  src: url('/assets/fonts/inter-latin-500-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../fonts/inter-latin-600-normal.woff2') format('woff2');
+  src: url('/assets/fonts/inter-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/inter-latin-700-normal.woff2') format('woff2');
+  src: url('/assets/fonts/inter-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Manrope';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../fonts/manrope-latin-600-normal.woff2') format('woff2');
+  src: url('/assets/fonts/manrope-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Manrope';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/manrope-latin-700-normal.woff2') format('woff2');
+  src: url('/assets/fonts/manrope-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Manrope';
   font-style: normal;
   font-weight: 800;
   font-display: swap;
-  src: url('../fonts/manrope-latin-800-normal.woff2') format('woff2');
+  src: url('/assets/fonts/manrope-latin-800-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Playfair Display';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/playfair-display-latin-700-normal.woff2') format('woff2');
+  src: url('/assets/fonts/playfair-display-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Playfair Display';
   font-style: italic;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/playfair-display-latin-700-italic.woff2') format('woff2');
+  src: url('/assets/fonts/playfair-display-latin-700-italic.woff2') format('woff2');
 }
 
 /* Sree Ganesh Travels Custom Styles */
@@ -77,6 +77,9 @@ body {
   font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   color: #111827;
   background-color: #ffffff;
+}
+fieldset {
+  min-width: 0;
 }
 h1, h2, h3, h4, .font-display {
   font-family: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -109,22 +112,22 @@ h1, h2, h3, h4, .font-display {
 
 /* Smooth Hero Circular Iris Reveal */
 @keyframes heroCircleRevealDesk {
-  0% { clip-path: circle(0% at 62% 58%); -webkit-clip-path: circle(0% at 62% 58%); transform: scale(1.06); }
+  0% { clip-path: circle(14% at 62% 58%); -webkit-clip-path: circle(14% at 62% 58%); transform: scale(1.04); }
   100% { clip-path: circle(115% at 62% 58%); -webkit-clip-path: circle(115% at 62% 58%); transform: scale(1); }
 }
 @keyframes heroCircleRevealMob {
-  0% { clip-path: circle(0% at 50% 56%); -webkit-clip-path: circle(0% at 50% 56%); transform: scale(1.06); }
+  0% { clip-path: circle(16% at 50% 56%); -webkit-clip-path: circle(16% at 50% 56%); transform: scale(1.04); }
   100% { clip-path: circle(115% at 50% 56%); -webkit-clip-path: circle(115% at 50% 56%); transform: scale(1); }
 }
 @media (max-width: 1023px) {
   .hero-circle-media {
-    animation: heroCircleRevealMob 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+    animation: heroCircleRevealMob 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0s both;
     will-change: clip-path, transform;
   }
 }
 @media (min-width: 1024px) {
   .hero-circle-media {
-    animation: heroCircleRevealDesk 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+    animation: heroCircleRevealDesk 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0s both;
     will-change: clip-path, transform;
   }
 }
@@ -144,9 +147,11 @@ h1, h2, h3, h4, .font-display {
 .hero-anim-5 { animation: heroFadeUp 640ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both; }
 .grid-swap-in { animation: gridSwapIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-.reveal {
+html.sgt-js .reveal:not(.is-visible) {
   opacity: 0;
   transform: translateY(28px);
+}
+.reveal {
   transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
@@ -154,9 +159,11 @@ h1, h2, h3, h4, .font-display {
   opacity: 1;
   transform: translateY(0);
 }
-.reveal-stagger > * {
+html.sgt-js .reveal-stagger:not(.is-visible) > * {
   opacity: 0;
   transform: translateY(22px);
+}
+.reveal-stagger > * {
   transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal-stagger.is-visible > * {

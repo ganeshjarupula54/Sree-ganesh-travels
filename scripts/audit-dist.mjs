@@ -17,11 +17,23 @@ const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8');
 const sitemap = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
 const wranglerRaw = fs.readFileSync(path.join(ROOT, 'wrangler.jsonc'), 'utf8');
 
+const SERVICE_SLUGS = [
+  'local-car-rental-hyderabad',
+  'outstation-cabs-hyderabad',
+  'innova-crysta-rental-hyderabad',
+  'tempo-traveller-rental-hyderabad',
+  'urbania-rental-hyderabad',
+  'bus-rental-hyderabad',
+  'car-rental-nallagandla'
+];
+
 // 0. Validate wrangler.jsonc static assets config
 const wranglerCfg = JSON.parse(wranglerRaw.replace(/^\s*\/\/.*$/gm, ''));
 assert.equal(wranglerCfg.assets?.directory, './dist', 'wrangler.jsonc assets.directory must be ./dist');
 assert.equal(wranglerCfg.assets?.not_found_handling, '404-page', 'wrangler.jsonc must enable genuine 404 pages');
 assert.equal(wranglerCfg.assets?.html_handling, 'drop-trailing-slash', 'wrangler.jsonc html_handling must match canonical URLs');
+assert.equal(wranglerCfg.workers_dev, false, 'wrangler.jsonc must disable workers_dev');
+assert.equal(wranglerCfg.preview_urls, false, 'wrangler.jsonc must disable preview_urls');
 
 // 1. Zero runtime CDN scripts/styles, no placeholder domains, no pre-WhatsApp review popup, no unverified stats
 for (const forbidden of [
@@ -54,12 +66,24 @@ assert.equal([...html.matchAll(/class="pkg-enq-btn\b/g)].length, 5, 'Expected 5 
 assert.equal([...html.matchAll(/class="faq-toggle-btn\b/g)].length, 5, 'Expected 5 pre-rendered FAQs');
 
 // 4. Every asset referenced across HTML and main JS bundle exists in dist/ and images are content-hashed
-for (const [label, doc] of [
-  ['index.html', html],
-  ['404.html', notFound],
-  ['privacy-policy.html', privacy],
-  ['terms-of-service.html', terms]
-]) {
+const allPages = [
+  ['index.html', html, 'https://sreeganeshtravels.in/'],
+  ['404.html', notFound, null],
+  ['privacy-policy.html', privacy, 'https://sreeganeshtravels.in/privacy-policy'],
+  ['terms-of-service.html', terms, 'https://sreeganeshtravels.in/terms-of-service'],
+  ...SERVICE_SLUGS.map(slug => [
+    `${slug}.html`,
+    fs.readFileSync(path.join(DIST, `${slug}.html`), 'utf8'),
+    `https://sreeganeshtravels.in/${slug}`
+  ])
+];
+
+for (const [label, doc, expectedCanonical] of allPages) {
+  assert.ok(!doc.includes('{{'), `Unreplaced template token in ${label}`);
+  const pIds = [...doc.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  const pDups = [...new Set(pIds.filter((id, i) => pIds.indexOf(id) !== i))];
+  assert.equal(pDups.length, 0, `Duplicate HTML IDs in ${label}: ${pDups.join(', ')}`);
+
   const localRefs = [...doc.matchAll(/(?:href|src|poster|data-video-src)="(\/?assets\/[^"]+)"/g)].map(m => m[1].replace(/^\//, ''));
   for (const ref of localRefs) {
     assert.ok(fs.existsSync(path.join(DIST, ref)), `Broken asset reference in ${label}: ${ref}`);
@@ -70,6 +94,27 @@ for (const [label, doc] of [
   }
   const unhashedMedia = [...doc.matchAll(/assets\/images\/[a-z0-9-]+\.(?:webp|png|jpg|mp4)/g)];
   assert.equal(unhashedMedia.length, 0, `Unhashed asset reference found in ${label}: ${unhashedMedia.map(m => m[0]).join(', ')}`);
+
+  const unhashedFonts = [...doc.matchAll(/assets\/fonts\/[a-z0-9-]+\.woff2/g)];
+  assert.equal(unhashedFonts.length, 0, `Unhashed font reference found in ${label}: ${unhashedFonts.map(m => m[0]).join(', ')}`);
+
+  if (expectedCanonical) {
+    assert.ok(doc.includes(`<link rel="canonical" href="${expectedCanonical}" />`), `Missing canonical on ${label}`);
+    assert.ok(sitemap.includes(`<loc>${expectedCanonical}</loc>`), `Sitemap missing ${expectedCanonical}`);
+  }
+}
+
+// Verify hashed fonts in CSS
+const cssDir = path.join(DIST, 'assets', 'css');
+const cssFile = fs.readdirSync(cssDir).find(f => f.endsWith('.css'));
+assert.ok(cssFile, 'Missing CSS bundle in dist/assets/css');
+const cssContent = fs.readFileSync(path.join(cssDir, cssFile), 'utf8');
+const unhashedCssFonts = [...cssContent.matchAll(/assets\/fonts\/[a-z0-9-]+\.woff2/g)];
+assert.equal(unhashedCssFonts.length, 0, `Unhashed font in CSS: ${unhashedCssFonts.map(m => m[0]).join(', ')}`);
+const hashedCssFonts = [...cssContent.matchAll(/assets\/fonts\/[a-z0-9-]+\.[a-f0-9]{8}\.woff2/g)].map(m => m[0]);
+assert.equal(hashedCssFonts.length, 9, 'Expected 9 hashed WOFF2 font references in CSS');
+for (const fRef of hashedCssFonts) {
+  assert.ok(fs.existsSync(path.join(DIST, fRef)), `Missing hashed font file referenced in CSS: ${fRef}`);
 }
 
 // 5. Verify JS bundles (main + lazy Lottie + GA4 init), no eval/new Function, and no unhashed image refs in JS
@@ -90,14 +135,27 @@ for (const f of jsFiles) {
   const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
   assert.ok(!/\beval\s*\(/.test(code) && !/\bnew\s+Function\s*\(/.test(code), `Forbidden dynamic code execution in ${f}`);
 }
-for (const [label, doc] of [['index.html', html], ['404.html', notFound], ['privacy-policy.html', privacy], ['terms-of-service.html', terms]]) {
+for (const [label, doc] of allPages) {
   assert.ok(doc.includes(ga4JsName), `${label} must load hashed ${ga4JsName}`);
+  const internalHrefs = [...doc.matchAll(/href="(\/[^"#?]*)(?:[#?][^"]*)?"/g)].map(m => m[1]);
+  for (const route of internalHrefs) {
+    if (route === '/') continue;
+    const clean = route.replace(/^\//, '');
+    const candidates = [
+      path.join(DIST, clean),
+      path.join(DIST, `${clean}.html`)
+    ];
+    assert.ok(candidates.some(c => fs.existsSync(c)), `Broken internal route ${route} linked in ${label}`);
+  }
 }
 
-// 6. Every <img> has alt attribute
+// 6. Every <img> has alt attribute (and content photos have non-empty alt)
 const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
 for (const img of imgs) {
-  assert.ok(/\balt="[^"]+"/.test(img), `Missing/empty alt on img: ${img.slice(0, 80)}`);
+  assert.ok(/\balt="[^"]*"/.test(img), `Missing alt attribute on img: ${img.slice(0, 80)}`);
+  if (!img.includes('/assets/images/cat-')) {
+    assert.ok(/\balt="[^"]+"/.test(img), `Empty alt on non-decorative img: ${img.slice(0, 80)}`);
+  }
 }
 
 // 7. All target="_blank" have rel="noopener noreferrer"
@@ -130,9 +188,23 @@ assert.ok(secTxt.includes('Canonical: https://sreeganeshtravels.in/.well-known/s
 const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 assert.ok(ldMatch, 'Missing JSON-LD structured data');
 const ld = JSON.parse(ldMatch[1]);
-assert.equal(ld['@type'], 'AutoRental');
-assert.equal(ld.name, 'Sree Ganesh Travels');
-assert.ok(ld.image && /\.[a-f0-9]{8}\.jpg$/.test(ld.image), 'JSON-LD image must reference versioned asset');
+const graph = Array.isArray(ld['@graph']) ? ld['@graph'] : [ld];
+const autoRental = graph.find(n => n['@type'] === 'AutoRental');
+assert.ok(autoRental, 'Missing AutoRental node in JSON-LD');
+assert.equal(autoRental.name, 'Sree Ganesh Travels');
+assert.equal(autoRental.legalName, 'SRI GANESH TRAVELS SERVICES');
+assert.ok(autoRental.image && /\.[a-f0-9]{8}\.jpg$/.test(autoRental.image), 'JSON-LD image must reference versioned asset');
+assert.ok(!JSON.stringify(ld).includes('aggregateRating'), 'Must not include fabricated aggregateRating');
+
+for (const slug of SERVICE_SLUGS) {
+  const sDoc = fs.readFileSync(path.join(DIST, `${slug}.html`), 'utf8');
+  const sLdMatch = sDoc.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(sLdMatch, `Missing JSON-LD on ${slug}`);
+  const sLd = JSON.parse(sLdMatch[1]);
+  assert.ok(Array.isArray(sLd['@graph']) && sLd['@graph'].some(n => n['@type'] === 'BreadcrumbList'), `Missing BreadcrumbList on ${slug}`);
+  assert.ok(sLd['@graph'].some(n => n['@type'] === 'FAQPage'), `Missing FAQPage on ${slug}`);
+  assert.ok(!JSON.stringify(sLd).includes('aggregateRating'), `Must not include fabricated aggregateRating on ${slug}`);
+}
 
 // 9. No inline event handlers or extra static scripts (JSON-LD + deferred ga4 + deferred app)
 assert.equal([...html.matchAll(/\bon[a-z]+="/g)].length, 0, 'Found inline event handler');

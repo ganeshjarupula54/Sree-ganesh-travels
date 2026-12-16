@@ -11,7 +11,8 @@ import {
   syncOutstationReturnFromDays,
   syncBookingFields,
   validateBookingForm,
-  syncAndOpenBooking
+  syncAndOpenBooking,
+  resetBookingForm
 } from './booking.js';
 import {
   renderLocalGrid,
@@ -29,6 +30,7 @@ import {
 import { initLoaderAndTabs } from './loader.js';
 import { renderIcons } from './icons.js';
 import { trackEvent } from './analytics.js';
+import { createReviewPromptManager } from './review-prompt.js';
 
 function initApp() {
   if (window.__SGT_INIT__) return;
@@ -73,12 +75,35 @@ function initApp() {
     });
   }
 
-  // Lazy-activate single responsive hero ambient video when motion & data preferences permit
+  // Lazy-activate single responsive hero ambient video after LCP when motion & data preferences permit
   const heroVideo = document.getElementById('hero-bg-video');
+  const heroToggleBtn = document.getElementById('hero-video-toggle');
+  const heroToggleLabel = document.getElementById('hero-video-toggle-label');
   if (heroVideo && heroVideo.dataset.videoSrc) {
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const saveData = Boolean(conn && (conn.saveData || (conn.effectiveType && /^(slow-2g|2g)$/.test(conn.effectiveType))));
+    let userPausedHero = false;
+    let heroInViewport = true;
+
+    const updateHeroToggleUi = () => {
+      if (!heroToggleBtn) return;
+      const isPaused = userPausedHero || heroVideo.paused;
+      heroToggleBtn.setAttribute('aria-pressed', String(isPaused));
+      heroToggleBtn.setAttribute('aria-label', isPaused ? 'Play video' : 'Pause video');
+      if (heroToggleLabel) heroToggleLabel.textContent = isPaused ? 'Play video' : 'Pause video';
+    };
+
+    const syncHeroPlayback = () => {
+      if (!heroVideo.dataset.loaded) return;
+      if (userPausedHero || !heroInViewport || document.visibilityState !== 'visible' || reducedMotion || saveData) {
+        if (!heroVideo.paused) heroVideo.pause();
+      } else if (heroVideo.paused) {
+        heroVideo.play().catch(() => {});
+      }
+      updateHeroToggleUi();
+    };
+
     if (!reducedMotion && !saveData) {
       const startHeroVideo = () => {
         if (heroVideo.dataset.loaded) return;
@@ -86,15 +111,46 @@ function initApp() {
         heroVideo.src = heroVideo.dataset.videoSrc;
         heroVideo.addEventListener('canplay', () => {
           heroVideo.classList.remove('hidden');
-          heroVideo.play().catch(() => {});
+          if (heroToggleBtn) heroToggleBtn.classList.remove('hidden');
+          syncHeroPlayback();
         }, { once: true });
         heroVideo.load();
       };
+
+      const scheduleHeroVideo = () => {
+        setTimeout(() => {
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(startHeroVideo, { timeout: 2200 });
+          } else {
+            startHeroVideo();
+          }
+        }, 900);
+      };
+
       if (document.readyState === 'complete') {
-        requestAnimationFrame(startHeroVideo);
+        scheduleHeroVideo();
       } else {
-        window.addEventListener('load', () => requestAnimationFrame(startHeroVideo), { once: true });
+        window.addEventListener('load', scheduleHeroVideo, { once: true });
       }
+
+      if (heroToggleBtn) {
+        heroToggleBtn.addEventListener('click', () => {
+          userPausedHero = !userPausedHero;
+          syncHeroPlayback();
+        });
+      }
+
+      const heroSec = document.getElementById('home');
+      if (heroSec && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            heroInViewport = en.isIntersecting;
+            syncHeroPlayback();
+          });
+        }, { threshold: 0.05 }).observe(heroSec);
+      }
+
+      document.addEventListener('visibilitychange', syncHeroPlayback);
     }
   }
 
@@ -140,7 +196,7 @@ function initApp() {
       state.fleetCat = btn.dataset.fleetCat;
       document.querySelectorAll('.fleet-filter-btn').forEach(b => {
         const active = b.dataset.fleetCat === state.fleetCat;
-        b.setAttribute('aria-selected', String(active));
+        b.setAttribute('aria-pressed', String(active));
         b.className = active
           ? 'fleet-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-navy-900 text-white shadow-sm transition-all'
           : 'fleet-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 shadow-sm transition-all';
@@ -154,7 +210,7 @@ function initApp() {
       state.pkgRegion = btn.dataset.pkgRegion;
       document.querySelectorAll('.pkg-filter-btn').forEach(b => {
         const active = b.dataset.pkgRegion === state.pkgRegion;
-        b.setAttribute('aria-selected', String(active));
+        b.setAttribute('aria-pressed', String(active));
         b.className = active
           ? 'pkg-filter-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-navy-900 text-white transition-colors'
           : 'pkg-filter-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 transition-colors';
@@ -165,7 +221,37 @@ function initApp() {
 
   // Booking Form bindings
   populateVehicleDropdown(false);
-  syncBookingFields({ preserveDays: true });
+  const bookingSecEl = document.getElementById('booking-section');
+  if (bookingSecEl && (bookingSecEl.dataset.defaultTrip || bookingSecEl.dataset.defaultVehicle)) {
+    syncAndOpenBooking({
+      tripType: bookingSecEl.dataset.defaultTrip || 'local',
+      category: bookingSecEl.dataset.defaultCat || 'all',
+      vehicleId: bookingSecEl.dataset.defaultVehicle || '',
+      localPkgId: bookingSecEl.dataset.defaultLocalPkg || undefined,
+      silent: true
+    });
+  } else {
+    syncBookingFields({ preserveDays: true });
+  }
+
+  document.getElementById('btn-reset-booking')?.addEventListener('click', resetBookingForm);
+
+  const bookingFormEl = document.getElementById('booking-form');
+  if (bookingFormEl) {
+    bookingFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (validateBookingForm()) setReviewMode(true);
+    });
+    bookingFormEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target) {
+        const tag = e.target.tagName;
+        if (tag === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'button' && e.target.type !== 'submit') {
+          e.preventDefault();
+          if (validateBookingForm()) setReviewMode(true);
+        }
+      }
+    });
+  }
 
   document.getElementById('bw-trip-type')?.addEventListener('change', () => {
     syncBookingFields({ preserveDays: true });
@@ -277,41 +363,52 @@ function initApp() {
   }
   bindStarGroup('.post-rate-star-btn', 'post-rate-caption', 'post-rate-go-btn');
 
-  // Record WhatsApp booking dispatch & prompt Google Review ONLY when user returns to site
-  const WA_PENDING_KEY = 'sgt_wa_pending_review';
+  // Record WhatsApp booking dispatch & prompt Google Review ONLY once when user returns to site
   const waSendLink = document.getElementById('bw-whatsapp-send-link');
   const postRateModal = document.getElementById('post-booking-rate-modal');
   const closePostRateBtn = document.getElementById('close-post-rate-modal');
   const laterPostRateBtn = document.getElementById('post-rate-later-btn');
   const postRateGoBtn = document.getElementById('post-rate-go-btn');
 
+  const reviewPrompt = createReviewPromptManager();
+
   if (waSendLink) {
     waSendLink.addEventListener('click', () => {
-      try { localStorage.setItem(WA_PENDING_KEY, String(Date.now())); } catch (_) {}
+      reviewPrompt.recordWhatsAppLaunch();
     });
   }
 
   function maybeShowReturnReview() {
     if (!postRateModal || getActiveModal()) return;
-    let rawTs = '';
-    try { rawTs = localStorage.getItem(WA_PENDING_KEY) || ''; } catch (_) { return; }
-    const ts = Number(rawTs);
-    if (!ts || !Number.isFinite(ts)) return;
-    const elapsed = Date.now() - ts;
-    if (elapsed < 1500) return;
-    try { localStorage.removeItem(WA_PENDING_KEY); } catch (_) {}
-    if (elapsed <= 7 * 86400 * 1000) {
+    if (reviewPrompt.consumeIfEligible()) {
       openDialog(postRateModal, closePostRateBtn, document.activeElement);
     }
   }
 
   if (postRateModal) {
-    closePostRateBtn?.addEventListener('click', () => closeDialog(postRateModal));
-    laterPostRateBtn?.addEventListener('click', () => closeDialog(postRateModal));
-    postRateGoBtn?.addEventListener('click', () => setTimeout(() => closeDialog(postRateModal), 120));
-    postRateModal.addEventListener('click', (e) => {
-      if (e.target === postRateModal) closeDialog(postRateModal);
+    closePostRateBtn?.addEventListener('click', () => {
+      reviewPrompt.markDismissed();
+      closeDialog(postRateModal);
     });
+    laterPostRateBtn?.addEventListener('click', () => {
+      reviewPrompt.markDismissed();
+      closeDialog(postRateModal);
+    });
+    postRateGoBtn?.addEventListener('click', () => {
+      reviewPrompt.markClicked();
+      setTimeout(() => closeDialog(postRateModal), 120);
+    });
+    postRateModal.addEventListener('click', (e) => {
+      if (e.target === postRateModal) {
+        reviewPrompt.markDismissed();
+        closeDialog(postRateModal);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && getActiveModal() === postRateModal) {
+        reviewPrompt.markDismissed();
+      }
+    }, true);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') maybeShowReturnReview();
     });

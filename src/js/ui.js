@@ -173,7 +173,7 @@ function setLocalFilter(cat) {
   state.localCat = cat;
   document.querySelectorAll('.local-filter-btn').forEach(b => {
     const active = b.dataset.localCat === state.localCat;
-    b.setAttribute('aria-selected', String(active));
+    b.setAttribute('aria-pressed', String(active));
     b.className = active
       ? 'local-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-navy-900 text-white shadow-sm transition-all'
       : 'local-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 shadow-sm transition-all';
@@ -185,7 +185,7 @@ function setOutFilter(cat) {
   state.outCat = cat;
   document.querySelectorAll('.out-filter-btn').forEach(b => {
     const active = b.dataset.outCat === state.outCat;
-    b.setAttribute('aria-selected', String(active));
+    b.setAttribute('aria-pressed', String(active));
     b.className = active
       ? 'out-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-navy-900 text-white shadow-sm transition-all'
       : 'out-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 shadow-sm transition-all';
@@ -250,6 +250,20 @@ function getActiveModal() {
 
 function initObservers() {
   const reveals = document.querySelectorAll('.reveal');
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  reveals.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < vh * 0.98) {
+      el.classList.add('is-visible');
+    }
+  });
+  document.documentElement.classList.add('sgt-js');
+
+  window.addEventListener('pagehide', () => {
+    document.body.style.overflow = '';
+    if (activeModalEl) closeDialog(activeModalEl);
+  });
+
   if ('IntersectionObserver' in window) {
     const revObs = new IntersectionObserver((entries) => {
       entries.forEach(en => {
@@ -259,7 +273,9 @@ function initObservers() {
         }
       });
     }, { threshold: 0.05 });
-    reveals.forEach(el => revObs.observe(el));
+    reveals.forEach(el => {
+      if (!el.classList.contains('is-visible')) revObs.observe(el);
+    });
 
     const sections = ['home', 'local-rentals', 'fleet', 'packages', 'contact'];
     const navObs = new IntersectionObserver((entries) => {

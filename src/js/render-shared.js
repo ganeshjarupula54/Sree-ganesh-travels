@@ -177,8 +177,8 @@ function renderPackagesGridHtml(pkgRegion = 'all') {
   `).join('');
 }
 
-function renderFaqsHtml(openFaqIndex = null) {
-  return FAQ_DATA.map((item, idx) => {
+function renderFaqsHtml(openFaqIndex = null, items = FAQ_DATA) {
+  return items.map((item, idx) => {
     const isOpen = openFaqIndex === idx;
     return `
       <div class="faq-item" data-open="${isOpen}">

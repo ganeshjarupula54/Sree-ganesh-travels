@@ -5,14 +5,49 @@ import {
   addDaysIso, diffDaysInclusive
 } from './pricing.js';
 import { renderIcons } from './icons.js';
-import { trackEvent } from './analytics.js';
+import { trackEvent, registerRevokeHandler } from './analytics.js';
 
 let toastTimer = null;
 let fareTrackTimer = null;
+let liveRegionTimer = null;
 
-function scheduleFareEvent(payload) {
-  if (fareTrackTimer) clearTimeout(fareTrackTimer);
+function announceFareUpdate(message, immediate = false) {
+  if (liveRegionTimer) {
+    clearTimeout(liveRegionTimer);
+    liveRegionTimer = null;
+  }
+  const region = document.getElementById('bw-fare-live-region');
+  if (!region) return;
+  if (immediate || !message) {
+    region.textContent = message || '';
+    return;
+  }
+  liveRegionTimer = setTimeout(() => {
+    liveRegionTimer = null;
+    region.textContent = message;
+  }, 80);
+}
+
+function cancelFareTimer() {
+  if (fareTrackTimer) {
+    clearTimeout(fareTrackTimer);
+    fareTrackTimer = null;
+  }
+  if (liveRegionTimer) {
+    clearTimeout(liveRegionTimer);
+    liveRegionTimer = null;
+  }
+}
+
+registerRevokeHandler(() => {
+  cancelFareTimer();
+});
+
+function scheduleFareEvent(payload, liveMessage) {
+  cancelFareTimer();
+  if (liveMessage) announceFareUpdate(liveMessage, false);
   fareTrackTimer = setTimeout(() => {
+    fareTrackTimer = null;
     trackEvent('fare_calculated', payload);
   }, 350);
 }
@@ -229,7 +264,8 @@ function scheduleFareEvent(payload) {
         const hrOk = v.extraHr === null || parseStrictNonNegativeInt(document.getElementById('bw-extra-hr').value, true, LIMITS.MAX_EXTRA_HR).valid;
 
         if (!kmOk || !hrOk) {
-          if (fareTrackTimer) clearTimeout(fareTrackTimer);
+          cancelFareTimer();
+          announceFareUpdate('');
           labelEl.textContent = 'Check Inputs';
           totalEl.textContent = '—';
           if (mobLabel) mobLabel.textContent = 'Check Inputs';
@@ -248,6 +284,20 @@ function scheduleFareEvent(payload) {
           extraKm: document.getElementById('bw-extra-km').value,
           extraHr: document.getElementById('bw-extra-hr').value
         });
+
+        if (!fare.valid) {
+          cancelFareTimer();
+          announceFareUpdate('');
+          labelEl.textContent = 'Check Inputs';
+          totalEl.textContent = '—';
+          if (mobLabel) mobLabel.textContent = 'Check Inputs';
+          if (mobTotal) mobTotal.textContent = '—';
+          if (stickyLabel) stickyLabel.textContent = 'Check Inputs';
+          if (stickyTotal) stickyTotal.textContent = '—';
+          renderSummaryRow(listEl, 'Status', fare.error || 'Please verify selected package and extras.', true);
+          exclEl.textContent = fare.error || 'Please verify selected package and extras.';
+          return;
+        }
 
         renderSummaryRow(listEl, `Selected package`, fare.pkg.label, false);
         renderSummaryRow(listEl, 'Rental package', fmtINR(fare.baseFare), false);
@@ -271,13 +321,14 @@ function scheduleFareEvent(payload) {
           package_id: fare.pkg.id,
           estimated_fare_inr: fare.total,
           currency: 'INR'
-        });
+        }, `${v.name}, ${fare.pkg.label}: estimated fare ${fmtINR(fare.total)}.`);
       } else if (tripType === 'outstation') {
         const daysParsed = parseStrictPositiveInt(document.getElementById('bw-days').value, false, LIMITS.MAX_DAYS);
         const distParsed = parseStrictNonNegativeInt(document.getElementById('bw-est-distance').value, true, LIMITS.MAX_EST_DISTANCE);
 
         if (!daysParsed.valid || !distParsed.valid) {
-          if (fareTrackTimer) clearTimeout(fareTrackTimer);
+          cancelFareTimer();
+          announceFareUpdate('');
           labelEl.textContent = 'Check Inputs';
           totalEl.textContent = '—';
           if (mobLabel) mobLabel.textContent = 'Check Inputs';
@@ -297,6 +348,20 @@ function scheduleFareEvent(payload) {
           days: daysParsed.value,
           estKm: document.getElementById('bw-est-distance').value
         });
+
+        if (!fare.valid) {
+          cancelFareTimer();
+          announceFareUpdate('');
+          labelEl.textContent = 'Check Inputs';
+          totalEl.textContent = '—';
+          if (mobLabel) mobLabel.textContent = 'Check Inputs';
+          if (mobTotal) mobTotal.textContent = '—';
+          if (stickyLabel) stickyLabel.textContent = 'Check Inputs';
+          if (stickyTotal) stickyTotal.textContent = '—';
+          renderSummaryRow(listEl, 'Status', fare.error || 'Please verify outstation days and rate.', true);
+          exclEl.textContent = fare.error || 'Please verify outstation days and rate.';
+          return;
+        }
 
         renderSummaryRow(listEl, 'Tariff rate', fare.rateInfo.label, false);
         renderSummaryRow(listEl, `Minimum billable (${fare.days} day${fare.days > 1 ? 's' : ''} × 300 km)`, `${fare.minBillableKm.toLocaleString('en-IN')} km`, false);
@@ -320,9 +385,18 @@ function scheduleFareEvent(payload) {
           chargeable_km: fare.chargeableKm,
           estimated_fare_inr: fare.total,
           currency: 'INR'
-        });
+        }, `${v.name}, ${fare.days} day${fare.days > 1 ? 's' : ''}: estimated fare ${fmtINR(fare.total)}.`);
       } else {
+        cancelFareTimer();
         const fare = calculateFare({ tripType, vehicleId: v.id });
+        if (!fare.valid) {
+          announceFareUpdate('');
+          labelEl.textContent = 'Check Inputs';
+          totalEl.textContent = '—';
+          renderSummaryRow(listEl, 'Status', fare.error || 'Please verify selected service.', true);
+          exclEl.textContent = fare.error || '';
+          return;
+        }
         renderSummaryRow(listEl, 'Service', TRIP_LABELS[tripType], false);
         renderSummaryRow(listEl, 'Tariff', 'Quote shared on WhatsApp', true);
         labelEl.textContent = 'Estimated Fare';
@@ -332,6 +406,7 @@ function scheduleFareEvent(payload) {
         if (stickyLabel) stickyLabel.textContent = `${v.name} · ${TRIP_LABELS[tripType]}`;
         if (stickyTotal) stickyTotal.textContent = 'Request Quote';
         exclEl.textContent = fare.exclusions;
+        announceFareUpdate(`${v.name}, ${TRIP_LABELS[tripType]}: request custom quote on WhatsApp.`);
       }
     }
 
@@ -878,7 +953,69 @@ function scheduleFareEvent(payload) {
 
       updateLiveSummary();
       const sec = document.getElementById('booking-section');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!(opts && opts.silent) && sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetBookingForm() {
+      cancelFareTimer();
+      announceFareUpdate('');
+      const sec = document.getElementById('booking-section');
+      const defaultTrip = (sec && sec.dataset.defaultTrip) || 'local';
+      const defaultCat = (sec && sec.dataset.defaultCat) || 'all';
+      const defaultVehicle = (sec && sec.dataset.defaultVehicle) || '';
+
+      const errIds = [
+        'bw-category', 'bw-vehicle', 'bw-passengers', 'bw-pickup', 'bw-destination',
+        'bw-date', 'bw-time', 'bw-return-date', 'bw-days', 'bw-est-distance',
+        'bw-extra-km', 'bw-extra-hr', 'bw-flight', 'bw-train', 'bw-notes', 'bw-name', 'bw-phone'
+      ];
+      errIds.forEach(id => setFieldError(id, ''));
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      setVal('bw-trip-type', defaultTrip);
+      setVal('bw-category', defaultCat);
+      setVal('bw-passengers', '3');
+      setVal('bw-pickup', '');
+      setVal('bw-destination', '');
+      setVal('bw-way', 'Round Trip');
+      setVal('bw-ac', 'ac');
+      setVal('bw-days', '1');
+      setVal('bw-est-distance', '');
+      setVal('bw-extra-km', '0');
+      setVal('bw-extra-hr', '0');
+      setVal('bw-flight', '');
+      setVal('bw-train', '');
+      setVal('bw-notes', '');
+      setVal('bw-name', '');
+      setVal('bw-phone', '');
+
+      const istNow = getNowInIST();
+      const tmrIso = addDaysIso(istNow.dateIso, 1);
+      setVal('bw-date', tmrIso);
+      setVal('bw-time', '09:00');
+      setVal('bw-return-date', tmrIso);
+
+      const gstEl = document.getElementById('bw-gst-check');
+      if (gstEl) gstEl.checked = false;
+
+      if (defaultVehicle) {
+        state.booking.vehicleSelected = true;
+        state.booking.choosingVehicle = false;
+        populateVehicleDropdown(true);
+        setVal('bw-vehicle', defaultVehicle);
+      } else {
+        state.booking.vehicleSelected = false;
+        state.booking.choosingVehicle = true;
+        populateVehicleDropdown(false);
+      }
+
+      setAdvancedOpen(false);
+      setReviewMode(false);
+      syncBookingFields({ preserveDays: true });
+      showToast('Booking form reset.');
     }
 
     /* =========================================================================
@@ -900,5 +1037,6 @@ export {
   syncBookingFields,
   validateBookingForm,
   buildReviewAndWhatsApp,
-  syncAndOpenBooking
+  syncAndOpenBooking,
+  resetBookingForm
 };

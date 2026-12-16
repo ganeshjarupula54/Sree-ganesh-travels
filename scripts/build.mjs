@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
-import { VEHICLES, PACKAGES_DATA, state as initialState } from '../src/js/data.js';
+import { VEHICLES, PACKAGES_DATA, FAQ_DATA, state as initialState } from '../src/js/data.js';
 import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
@@ -12,6 +12,7 @@ import {
   renderPackagesGridHtml,
   renderFaqsHtml
 } from '../src/js/render-shared.js';
+import { SEO_SERVICE_PAGES, renderServicePageHtml } from '../src/js/seo-pages-data.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -81,30 +82,47 @@ function buildLegalSeoHead({ siteUrl, indexing }, slug, title, description) {
   return lines.join('\n');
 }
 
-function rewriteImageRefs(text, imageMap) {
-  let out = text;
-  const keys = Array.from(imageMap.keys()).sort((a, b) => b.length - a.length);
-  for (const orig of keys) {
-    out = out.split(orig).join(imageMap.get(orig));
+function rewriteAssetRefs(text, assetMap) {
+  return text.replace(/\/?assets\/(?:images|fonts)\/[a-zA-Z0-9_.-]+/g, (match) => assetMap.get(match) || match);
+}
+
+function getGitLastMod(relPaths) {
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...relPaths], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : '';
+  } catch (_) {
+    return '';
   }
-  return out;
 }
 
 function buildStructuredData({ siteUrl }) {
-  const schema = {
-    '@context': 'https://schema.org',
+  const base = siteUrl || 'https://sreeganeshtravels.in';
+  const businessId = `${base}/#business`;
+  const siteId = `${base}/#website`;
+
+  const business = {
     '@type': 'AutoRental',
+    '@id': businessId,
     name: 'Sree Ganesh Travels',
+    legalName: 'SRI GANESH TRAVELS SERVICES',
+    alternateName: 'SRI GANESH TRAVELS SERVICES',
     description: 'Local city packages, outstation rentals, airport and railway station transfers, and group transportation across Hyderabad with cars, Tempo Travellers, Urbania vans, and charter buses.',
     telephone: ['+91-88974-75573', '+91-96661-43733'],
     email: 'ganeshjarupula54@gmail.com',
     areaServed: [
       { '@type': 'Place', name: 'Nallagandla, Hyderabad' },
+      { '@type': 'Place', name: 'Gopanapally, Hyderabad' },
+      { '@type': 'Place', name: 'Tellapur, Hyderabad' },
       { '@type': 'Place', name: 'Gachibowli, Hyderabad' },
       { '@type': 'City', name: 'Hyderabad, Telangana, India' }
     ],
     address: {
       '@type': 'PostalAddress',
+      streetAddress: 'Nallagandla, Gopanapally',
       addressLocality: 'Nallagandla, Gachibowli, Hyderabad',
       addressRegion: 'Telangana',
       addressCountry: 'IN'
@@ -122,16 +140,44 @@ function buildStructuredData({ siteUrl }) {
     }
   };
   if (siteUrl) {
-    schema.url = `${siteUrl}/`;
-    schema.logo = `${siteUrl}/assets/images/ganesh-logo.png`;
-    schema.image = `${siteUrl}/assets/images/og-share.jpg`;
+    business.url = `${siteUrl}/`;
+    business.logo = `${siteUrl}/assets/images/ganesh-logo.png`;
+    business.image = `${siteUrl}/assets/images/og-share.jpg`;
   }
-  return `  <script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n  </script>`;
+
+  const graph = [
+    business,
+    {
+      '@type': 'WebSite',
+      '@id': siteId,
+      url: `${base}/`,
+      name: 'Sree Ganesh Travels',
+      publisher: { '@id': businessId }
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${base}/#webpage`,
+      url: `${base}/`,
+      name: 'Sree Ganesh Travels | Local & Outstation Car, Tempo, Urbania & Bus Rentals — Hyderabad',
+      isPartOf: { '@id': siteId },
+      about: { '@id': businessId }
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: FAQ_DATA.map(f => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a }
+      }))
+    }
+  ];
+
+  return `  <script type="application/ld+json">\n${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)}\n  </script>`;
 }
 
-function buildManifest(imageMap) {
-  const icon192 = imageMap.get('assets/images/icon-192.png') || 'assets/images/icon-192.png';
-  const icon512 = imageMap.get('assets/images/icon-512.png') || 'assets/images/icon-512.png';
+function buildManifest(assetMap) {
+  const icon192 = assetMap.get('/assets/images/icon-192.png') || '/assets/images/icon-192.png';
+  const icon512 = assetMap.get('/assets/images/icon-512.png') || '/assets/images/icon-512.png';
   return JSON.stringify({
     name: 'Sree Ganesh Travels — Hyderabad Rentals',
     short_name: 'Sree Ganesh Travels',
@@ -142,8 +188,8 @@ function buildManifest(imageMap) {
     background_color: '#0B1424',
     theme_color: '#0B1424',
     icons: [
-      { src: `/${icon192}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: `/${icon512}`, sizes: '512x512', type: 'image/png', purpose: 'any' }
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
     ]
   }, null, 2) + '\n';
 }
@@ -182,10 +228,14 @@ function buildLlmsTxt(siteUrl) {
     lines.push(`- ${p.name} (${p.region}): ${p.desc}`);
   }
 
+  lines.push('', '## Service Guides', `- Home & Live Fare Calculator: ${base}/`);
+  for (const sp of SEO_SERVICE_PAGES) {
+    lines.push(`- ${sp.shortLabel}: ${base}/${sp.slug}`);
+  }
+
   lines.push(
     '',
-    '## Policies & Key Pages',
-    `- Home & Live Fare Calculator: ${base}/`,
+    '## Policies & Discovery',
     `- Privacy Policy: ${base}/privacy-policy`,
     `- Terms of Service: ${base}/terms-of-service`,
     `- Sitemap: ${base}/sitemap.xml`,
@@ -285,29 +335,31 @@ function buildRobots({ siteUrl, indexing }) {
 }
 
 function buildSitemap(siteUrl) {
-  const today = new Date().toISOString().slice(0, 10);
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${siteUrl}/</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${siteUrl}/privacy-policy</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>${siteUrl}/terms-of-service</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-</urlset>
-`;
+  const entries = [
+    { loc: `${siteUrl}/`, srcs: ['src/index.html', 'src/sections', 'src/js/data.js'], changefreq: 'monthly', priority: '1.0' },
+    ...SEO_SERVICE_PAGES.map(sp => ({
+      loc: `${siteUrl}/${sp.slug}`,
+      srcs: ['src/js/seo-pages-data.js', 'src/js/data.js'],
+      changefreq: 'monthly',
+      priority: '0.85'
+    })),
+    { loc: `${siteUrl}/privacy-policy`, srcs: ['src/privacy-policy.html'], changefreq: 'yearly', priority: '0.3' },
+    { loc: `${siteUrl}/terms-of-service`, srcs: ['src/terms-of-service.html'], changefreq: 'yearly', priority: '0.3' }
+  ];
+
+  const urlBlocks = entries.map(e => {
+    const lastmod = getGitLastMod(e.srcs);
+    return [
+      '  <url>',
+      `    <loc>${e.loc}</loc>`,
+      ...(lastmod ? [`    <lastmod>${lastmod}</lastmod>`] : []),
+      `    <changefreq>${e.changefreq}</changefreq>`,
+      `    <priority>${e.priority}</priority>`,
+      '  </url>'
+    ].join('\n');
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlBlocks.join('\n')}\n</urlset>\n`;
 }
 
 function resolveHtmlIncludes(html, baseDir) {
@@ -332,8 +384,8 @@ async function run() {
   const imgsOutDir = path.join(DIST, 'assets', 'images');
   [cssOutDir, jsOutDir, fontsOutDir, imgsOutDir].forEach(d => fs.mkdirSync(d, { recursive: true }));
 
-  // 1. Copy versioned images (content-hashed for immutable caching & clean cache busting)
-  const imageMap = new Map();
+  // 1. Copy versioned images & WOFF2 fonts (content-hashed for immutable caching & clean cache busting)
+  const assetMap = new Map();
   const srcImgDir = path.join(SRC, 'images');
   for (const fname of fs.readdirSync(srcImgDir)) {
     const full = path.join(srcImgDir, fname);
@@ -342,10 +394,11 @@ async function run() {
     const parsed = path.parse(fname);
     const hashedName = `${parsed.name}.${sha256Short(buf)}${parsed.ext}`;
     fs.copyFileSync(full, path.join(imgsOutDir, hashedName));
-    imageMap.set(`assets/images/${fname}`, `assets/images/${hashedName}`);
+    assetMap.set(`assets/images/${fname}`, `assets/images/${hashedName}`);
+    assetMap.set(`/assets/images/${fname}`, `/assets/images/${hashedName}`);
   }
 
-  // 2. Copy self-hosted WOFF2 fonts & license notice
+  // 2. Copy content-hashed self-hosted WOFF2 fonts & license notice
   const fontFiles = [
     ['@fontsource/inter/files', 'inter-latin-400-normal.woff2'],
     ['@fontsource/inter/files', 'inter-latin-500-normal.woff2'],
@@ -358,17 +411,20 @@ async function run() {
     ['@fontsource/playfair-display/files', 'playfair-display-latin-700-italic.woff2']
   ];
   for (const [pkgDir, fname] of fontFiles) {
-    fs.copyFileSync(
-      path.join(ROOT, 'node_modules', pkgDir, fname),
-      path.join(fontsOutDir, fname)
-    );
+    const srcFont = path.join(ROOT, 'node_modules', pkgDir, fname);
+    const buf = fs.readFileSync(srcFont);
+    const parsed = path.parse(fname);
+    const hashedFont = `${parsed.name}.${sha256Short(buf)}${parsed.ext}`;
+    fs.copyFileSync(srcFont, path.join(fontsOutDir, hashedFont));
+    assetMap.set(`assets/fonts/${fname}`, `assets/fonts/${hashedFont}`);
+    assetMap.set(`/assets/fonts/${fname}`, `/assets/fonts/${hashedFont}`);
   }
   fs.writeFileSync(
     path.join(fontsOutDir, 'OFL-LICENSES.txt'),
     'Self-hosted WOFF2 fonts: Inter, Manrope, and Playfair Display.\nAll three font families are licensed under the SIL Open Font License, Version 1.1 (OFL-1.1).\nPackaged via @fontsource/*.\n'
   );
 
-  // 3. Compile & minify Tailwind CSS (rewrite any image refs before hashing)
+  // 3. Compile & minify Tailwind CSS (rewrite font & image refs before hashing)
   const tmpCss = path.join(cssOutDir, 'styles.tmp.css');
   const twCli = path.join(ROOT, 'node_modules', 'tailwindcss', 'lib', 'cli.js');
   execFileSync(process.execPath, [
@@ -379,7 +435,7 @@ async function run() {
     '--minify'
   ], { stdio: 'inherit', cwd: ROOT });
 
-  const cssText = rewriteImageRefs(fs.readFileSync(tmpCss, 'utf8'), imageMap);
+  const cssText = rewriteAssetRefs(fs.readFileSync(tmpCss, 'utf8'), assetMap);
   fs.unlinkSync(tmpCss);
   const cssBuf = Buffer.from(cssText, 'utf8');
   const cssFilename = `styles.${sha256Short(cssBuf)}.min.css`;
@@ -420,7 +476,7 @@ async function run() {
   });
   const rawJsText = Buffer.from(jsResult.outputFiles[0].contents).toString('utf8')
     .replace('{{LOTTIE_JS_FILE}}', lottieFilename);
-  const finalJsText = rewriteImageRefs(rawJsText, imageMap);
+  const finalJsText = rewriteAssetRefs(rawJsText, assetMap);
   const jsBuf = Buffer.from(finalJsText, 'utf8');
   const jsFilename = `app.${sha256Short(jsBuf)}.min.js`;
   fs.writeFileSync(path.join(jsOutDir, jsFilename), jsBuf);
@@ -435,18 +491,19 @@ async function run() {
     .replace('{{SSR_FLEET_GRID}}', renderFleetGridHtml(initialState.fleetCat))
     .replace('{{SSR_PACKAGES_GRID}}', renderPackagesGridHtml(initialState.pkgRegion))
     .replace('{{SSR_FAQ_LIST}}', renderFaqsHtml(initialState.openFaqIndex))
+    .replace('{{BOOKING_SECTION_ATTRS}}', '')
     .replace('{{SEO_HEAD}}', seoHead)
     .replace('{{STRUCTURED_DATA}}', structuredData)
     .replace('{{CSS_FILE}}', cssFilename)
     .replace('{{GA4_JS_FILE}}', ga4Filename)
     .replace('{{JS_FILE}}', jsFilename);
-  indexHtml = rewriteImageRefs(indexHtml, imageMap);
+  indexHtml = rewriteAssetRefs(indexHtml, assetMap);
   fs.writeFileSync(path.join(DIST, 'index.html'), indexHtml, 'utf8');
 
   let notFoundHtml = fs.readFileSync(path.join(SRC, '404.html'), 'utf8')
     .replace('{{CSS_FILE}}', cssFilename)
     .replace('{{GA4_JS_FILE}}', ga4Filename);
-  notFoundHtml = rewriteImageRefs(notFoundHtml, imageMap);
+  notFoundHtml = rewriteAssetRefs(notFoundHtml, assetMap);
   fs.writeFileSync(path.join(DIST, '404.html'), notFoundHtml, 'utf8');
 
   const legalMeta = {
@@ -466,14 +523,32 @@ async function run() {
       .replace('{{LEGAL_SEO_HEAD}}', buildLegalSeoHead(cfg, meta.slug, meta.title, meta.desc))
       .replace('{{CSS_FILE}}', cssFilename)
       .replace('{{GA4_JS_FILE}}', ga4Filename);
-    pageHtml = rewriteImageRefs(pageHtml, imageMap);
+    pageHtml = rewriteAssetRefs(pageHtml, assetMap);
     fs.writeFileSync(path.join(DIST, staticPage), pageHtml, 'utf8');
+  }
+
+  // 5b. Pre-render dedicated SEO service landing pages (dist/<slug>.html)
+  const bookingTemplate = fs.readFileSync(path.join(SRC, 'sections', '07-booking.html'), 'utf8');
+  const footerTemplate = fs.readFileSync(path.join(SRC, 'sections', '09-footer.html'), 'utf8');
+  const overlaysTemplate = fs.readFileSync(path.join(SRC, 'sections', '10-modals-overlays.html'), 'utf8');
+  for (const sp of SEO_SERVICE_PAGES) {
+    let spHtml = renderServicePageHtml(sp, {
+      cfg,
+      cssFilename,
+      ga4Filename,
+      jsFilename,
+      bookingHtml: bookingTemplate,
+      footerHtml: footerTemplate,
+      overlaysHtml: overlaysTemplate
+    });
+    spHtml = rewriteAssetRefs(spHtml, assetMap);
+    fs.writeFileSync(path.join(DIST, `${sp.slug}.html`), spHtml, 'utf8');
   }
 
   // 6. Write _headers, robots.txt, manifest.webmanifest, llms.txt, /.well-known/security.txt, /favicon.ico, and sitemap.xml
   fs.writeFileSync(path.join(DIST, '_headers'), buildHeaders(cfg), 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'), buildRobots(cfg), 'utf8');
-  fs.writeFileSync(path.join(DIST, 'manifest.webmanifest'), buildManifest(imageMap), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'manifest.webmanifest'), buildManifest(assetMap), 'utf8');
   fs.writeFileSync(path.join(DIST, 'llms.txt'), buildLlmsTxt(cfg.siteUrl), 'utf8');
   const wellKnownDir = path.join(DIST, '.well-known');
   fs.mkdirSync(wellKnownDir, { recursive: true });

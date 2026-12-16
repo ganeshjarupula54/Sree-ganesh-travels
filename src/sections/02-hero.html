@@ -3,8 +3,8 @@
       <!-- Single Responsive Hero Media Container -->
       <div id="hero-media" class="hero-circle-media relative w-full aspect-[16/9] min-h-[240px] max-h-[380px] overflow-hidden bg-navy-900 lg:aspect-auto lg:min-h-0 lg:max-h-none lg:absolute lg:inset-0">
         <img
-          src="assets/images/hero-hyderabad-fleet-1600.webp"
-          srcset="assets/images/hero-hyderabad-fleet-768.webp 768w, assets/images/hero-hyderabad-fleet-1280.webp 1280w, assets/images/hero-hyderabad-fleet-1600.webp 1600w, assets/images/hero-hyderabad-fleet-2560.webp 2560w, assets/images/hero-hyderabad-fleet-3840.webp 3840w"
+          src="/assets/images/hero-hyderabad-fleet-1600.webp"
+          srcset="/assets/images/hero-hyderabad-fleet-768.webp 768w, /assets/images/hero-hyderabad-fleet-1280.webp 1280w, /assets/images/hero-hyderabad-fleet-1600.webp 1600w, /assets/images/hero-hyderabad-fleet-2560.webp 2560w, /assets/images/hero-hyderabad-fleet-3840.webp 3840w"
           sizes="100vw"
           width="1600"
           height="900"
@@ -20,12 +20,21 @@
           loop
           playsinline
           preload="none"
-          poster="assets/images/hero-hyderabad-fleet-1600.webp"
-          data-video-src="assets/images/hero-hyderabad-fleet.mp4"
+          poster="/assets/images/hero-hyderabad-fleet-1600.webp"
+          data-video-src="/assets/images/hero-hyderabad-fleet.mp4"
           aria-hidden="true"
         ></video>
         <div class="hidden lg:block hero-desktop-scrim absolute inset-0"></div>
         <div class="lg:hidden hero-mobile-fade absolute inset-0"></div>
+        <button
+          type="button"
+          id="hero-video-toggle"
+          aria-pressed="false"
+          aria-label="Pause video"
+          class="hidden absolute bottom-3 right-3 lg:bottom-5 lg:right-5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-900/80 hover:bg-navy-900 text-white border border-white/25 text-[11px] font-semibold backdrop-blur-sm transition-colors"
+        >
+          <span id="hero-video-toggle-label">Pause video</span>
+        </button>
       </div>
 
       <!-- Editorial Overlay (left-aligned on desktop; stacked cleanly below media on mobile) -->
