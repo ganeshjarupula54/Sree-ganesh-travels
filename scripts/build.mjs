@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
-import { state as initialState } from '../src/js/data.js';
+import { VEHICLES, PACKAGES_DATA, state as initialState } from '../src/js/data.js';
 import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
@@ -52,7 +52,7 @@ function buildSeoHead({ siteUrl, indexing }) {
     lines.push(`  <link rel="canonical" href="${siteUrl}/" />`);
     lines.push(`  <meta property="og:url" content="${siteUrl}/" />`);
     lines.push(`  <meta property="og:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
-    lines.push('  <meta property="og:image:alt" content="Sree Ganesh Travels Hyderabad fleet along Durgam Cheruvu Cable Bridge" />');
+    lines.push('  <meta property="og:image:alt" content="Sree Ganesh Travels Hyderabad premium car, Innova Crysta and Urbania rentals — Local Rentals, Outstation Trips and Airport Transfers" />');
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
     lines.push('  <meta name="twitter:card" content="summary_large_image" />');
@@ -129,6 +129,83 @@ function buildStructuredData({ siteUrl }) {
   return `  <script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n  </script>`;
 }
 
+function buildManifest(imageMap) {
+  const icon192 = imageMap.get('assets/images/icon-192.png') || 'assets/images/icon-192.png';
+  const icon512 = imageMap.get('assets/images/icon-512.png') || 'assets/images/icon-512.png';
+  return JSON.stringify({
+    name: 'Sree Ganesh Travels — Hyderabad Rentals',
+    short_name: 'Sree Ganesh Travels',
+    description: 'Local city packages, outstation rentals, airport and railway transfers across Hyderabad (5 to 50 seater fleet).',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#0B1424',
+    theme_color: '#0B1424',
+    icons: [
+      { src: `/${icon192}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `/${icon512}`, sizes: '512x512', type: 'image/png', purpose: 'any' }
+    ]
+  }, null, 2) + '\n';
+}
+
+function buildLlmsTxt(siteUrl) {
+  const base = siteUrl || 'https://sreeganeshtravels.in';
+  const lines = [
+    '# Sree Ganesh Travels',
+    '',
+    '> Hyderabad local city packages, outstation highway rentals, RGIA airport transfers, railway station pickups, and group/corporate coach charters from Nallagandla & Gachibowli, Hyderabad.',
+    '',
+    '## Business Details',
+    `- Website: ${base}/`,
+    '- Location: Nallagandla, Gachibowli, Hyderabad, Telangana, India',
+    '- Phones: +91 88974 75573, +91 96661 43733',
+    '- Email: ganeshjarupula54@gmail.com',
+    '- GSTIN: 36CNRPG1515J1ZV (GST invoices available for office claim)',
+    '',
+    '## Fleet & Verified Base Tariffs',
+    ''
+  ];
+
+  for (const v of VEHICLES) {
+    const localSummary = v.localPackages.map(p => `${p.label}: ₹${p.price}`).join(', ');
+    const extraSummary = v.extraKm !== null
+      ? `Extra km ₹${v.extraKm}/km${v.extraHr !== null ? `, Extra hr ₹${v.extraHr}/hr` : ''}`
+      : 'Extra km/hr subject to enquiry';
+    const outSummary = v.outstationMode === 'dual'
+      ? `Non-AC ₹${v.outstationNonAc}/km · AC ₹${v.outstationAc}/km`
+      : (v.outstationMode === 'ac_only' ? `AC only ₹${v.outstationAc}/km` : `AC ₹${v.outstationRate}/km`);
+    lines.push(`- ${v.name} (${v.seatingLabel}) — Local [${localSummary}; ${extraSummary}] | Outstation (min. 300 km/day) [${outSummary}]`);
+  }
+
+  lines.push('', '## Tour Packages from Hyderabad', '');
+  for (const p of PACKAGES_DATA) {
+    lines.push(`- ${p.name} (${p.region}): ${p.desc}`);
+  }
+
+  lines.push(
+    '',
+    '## Policies & Key Pages',
+    `- Home & Live Fare Calculator: ${base}/`,
+    `- Privacy Policy: ${base}/privacy-policy`,
+    `- Terms of Service: ${base}/terms-of-service`,
+    `- Sitemap: ${base}/sitemap.xml`,
+    ''
+  );
+  return lines.join('\n');
+}
+
+function buildSecurityTxt(siteUrl) {
+  const base = siteUrl || 'https://sreeganeshtravels.in';
+  return [
+    'Contact: mailto:ganeshjarupula54@gmail.com',
+    'Contact: tel:+91-88974-75573',
+    'Preferred-Languages: en',
+    `Canonical: ${base}/.well-known/security.txt`,
+    'Expires: 2027-12-31T23:59:59.000Z',
+    ''
+  ].join('\n');
+}
+
 function buildHeaders({ indexing }) {
   const cspParts = [
     "default-src 'self'",
@@ -185,6 +262,14 @@ function buildHeaders({ indexing }) {
 
 /assets/images/*
   Cache-Control: public, max-age=31536000, immutable
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
 `;
 }
 
@@ -370,9 +455,15 @@ async function run() {
     fs.writeFileSync(path.join(DIST, staticPage), pageHtml, 'utf8');
   }
 
-  // 6. Write _headers, robots.txt, and optional sitemap.xml
+  // 6. Write _headers, robots.txt, manifest.webmanifest, llms.txt, /.well-known/security.txt, /favicon.ico, and sitemap.xml
   fs.writeFileSync(path.join(DIST, '_headers'), buildHeaders(cfg), 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'), buildRobots(cfg), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'manifest.webmanifest'), buildManifest(imageMap), 'utf8');
+  fs.writeFileSync(path.join(DIST, 'llms.txt'), buildLlmsTxt(cfg.siteUrl), 'utf8');
+  const wellKnownDir = path.join(DIST, '.well-known');
+  fs.mkdirSync(wellKnownDir, { recursive: true });
+  fs.writeFileSync(path.join(wellKnownDir, 'security.txt'), buildSecurityTxt(cfg.siteUrl), 'utf8');
+  fs.copyFileSync(path.join(srcImgDir, 'favicon.ico'), path.join(DIST, 'favicon.ico'));
   if (cfg.indexing === 'production' && cfg.siteUrl) {
     fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(cfg.siteUrl), 'utf8');
   }

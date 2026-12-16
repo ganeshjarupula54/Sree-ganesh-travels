@@ -99,13 +99,26 @@ for (const a of blanks) {
   assert.ok(a.includes('rel="noopener noreferrer"'), `Missing rel="noopener noreferrer" on: ${a}`);
 }
 
-// 8. Canonical links, crawlable legal links, sitemap & JSON-LD
+// 8. Canonical links, crawlable legal links, sitemap, manifest, llms.txt, security.txt, icons & JSON-LD
 assert.ok(html.includes('id="post-booking-rate-modal"'), 'Missing post-booking return review modal');
 assert.ok(html.includes('href="https://sreeganeshtravels.in/"'), 'Missing canonical link on index.html');
 assert.ok(html.includes('href="/privacy-policy"') && html.includes('href="/terms-of-service"'), 'Missing crawlable footer links to legal pages');
+assert.ok(html.includes('rel="manifest" href="/manifest.webmanifest"'), 'Missing manifest link on index.html');
+assert.ok(html.includes('rel="apple-touch-icon"'), 'Missing apple-touch-icon on index.html');
 assert.ok(privacy.includes('<link rel="canonical" href="https://sreeganeshtravels.in/privacy-policy" />'), 'Missing canonical on privacy-policy.html');
 assert.ok(terms.includes('<link rel="canonical" href="https://sreeganeshtravels.in/terms-of-service" />'), 'Missing canonical on terms-of-service.html');
 assert.ok(sitemap.includes('https://sreeganeshtravels.in/') && sitemap.includes('/privacy-policy') && sitemap.includes('/terms-of-service'));
+
+assert.ok(fs.existsSync(path.join(DIST, 'favicon.ico')), 'Missing root favicon.ico');
+const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
+assert.ok(manifest.name && Array.isArray(manifest.icons) && manifest.icons.length >= 2, 'Invalid manifest.webmanifest');
+for (const ic of manifest.icons) {
+  assert.ok(fs.existsSync(path.join(DIST, ic.src.replace(/^\//, ''))), `Missing manifest icon: ${ic.src}`);
+}
+const llmsTxt = fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8');
+assert.ok(llmsTxt.includes('Sree Ganesh Travels') && llmsTxt.includes('https://sreeganeshtravels.in/'), 'Invalid llms.txt');
+const secTxt = fs.readFileSync(path.join(DIST, '.well-known', 'security.txt'), 'utf8');
+assert.ok(secTxt.includes('Canonical: https://sreeganeshtravels.in/.well-known/security.txt') && secTxt.includes('Expires:'), 'Invalid security.txt');
 
 const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 assert.ok(ldMatch, 'Missing JSON-LD structured data');
