@@ -209,12 +209,12 @@ function buildSecurityTxt(siteUrl) {
 function buildHeaders({ indexing }) {
   const cspParts = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com",
     "media-src 'self'",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://region1.analytics.google.com",
     "frame-src 'self' https://maps.google.com https://www.google.com",
     "object-src 'none'",
     "frame-ancestors 'none'",
@@ -385,7 +385,7 @@ async function run() {
   const cssFilename = `styles.${sha256Short(cssBuf)}.min.css`;
   fs.writeFileSync(path.join(cssOutDir, cssFilename), cssBuf);
 
-  // 4. Bundle & minify lazy-loaded Lottie chunk, then core JS bundle
+  // 4. Bundle & minify lazy-loaded Lottie chunk, GA4 init chunk, and core JS bundle
   const lottieResult = await esbuild.build({
     entryPoints: [path.join(SRC, 'js', 'road-lottie.js')],
     bundle: true,
@@ -397,6 +397,18 @@ async function run() {
   const lottieBuf = Buffer.from(lottieResult.outputFiles[0].contents);
   const lottieFilename = `road-lottie.${sha256Short(lottieBuf)}.min.js`;
   fs.writeFileSync(path.join(jsOutDir, lottieFilename), lottieBuf);
+
+  const ga4Result = await esbuild.build({
+    entryPoints: [path.join(SRC, 'js', 'ga4-init.js')],
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: ['es2020'],
+    write: false
+  });
+  const ga4Buf = Buffer.from(ga4Result.outputFiles[0].contents);
+  const ga4Filename = `ga4.${sha256Short(ga4Buf)}.min.js`;
+  fs.writeFileSync(path.join(jsOutDir, ga4Filename), ga4Buf);
 
   const jsResult = await esbuild.build({
     entryPoints: [path.join(SRC, 'js', 'main.js')],
@@ -426,12 +438,14 @@ async function run() {
     .replace('{{SEO_HEAD}}', seoHead)
     .replace('{{STRUCTURED_DATA}}', structuredData)
     .replace('{{CSS_FILE}}', cssFilename)
+    .replace('{{GA4_JS_FILE}}', ga4Filename)
     .replace('{{JS_FILE}}', jsFilename);
   indexHtml = rewriteImageRefs(indexHtml, imageMap);
   fs.writeFileSync(path.join(DIST, 'index.html'), indexHtml, 'utf8');
 
   let notFoundHtml = fs.readFileSync(path.join(SRC, '404.html'), 'utf8')
-    .replace('{{CSS_FILE}}', cssFilename);
+    .replace('{{CSS_FILE}}', cssFilename)
+    .replace('{{GA4_JS_FILE}}', ga4Filename);
   notFoundHtml = rewriteImageRefs(notFoundHtml, imageMap);
   fs.writeFileSync(path.join(DIST, '404.html'), notFoundHtml, 'utf8');
 
@@ -450,7 +464,8 @@ async function run() {
   for (const [staticPage, meta] of Object.entries(legalMeta)) {
     let pageHtml = fs.readFileSync(path.join(SRC, staticPage), 'utf8')
       .replace('{{LEGAL_SEO_HEAD}}', buildLegalSeoHead(cfg, meta.slug, meta.title, meta.desc))
-      .replace('{{CSS_FILE}}', cssFilename);
+      .replace('{{CSS_FILE}}', cssFilename)
+      .replace('{{GA4_JS_FILE}}', ga4Filename);
     pageHtml = rewriteImageRefs(pageHtml, imageMap);
     fs.writeFileSync(path.join(DIST, staticPage), pageHtml, 'utf8');
   }
@@ -468,7 +483,7 @@ async function run() {
     fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(cfg.siteUrl), 'utf8');
   }
 
-  console.log(`Done! CSS=${cssFilename} (${(cssBuf.length / 1024).toFixed(1)} KB), JS=${jsFilename} (${(jsBuf.length / 1024).toFixed(1)} KB), Lottie=${lottieFilename} (${(lottieBuf.length / 1024).toFixed(1)} KB), HTML=${(Buffer.byteLength(indexHtml) / 1024).toFixed(1)} KB`);
+  console.log(`Done! CSS=${cssFilename} (${(cssBuf.length / 1024).toFixed(1)} KB), GA4=${ga4Filename} (${(ga4Buf.length / 1024).toFixed(1)} KB), JS=${jsFilename} (${(jsBuf.length / 1024).toFixed(1)} KB), Lottie=${lottieFilename} (${(lottieBuf.length / 1024).toFixed(1)} KB), HTML=${(Buffer.byteLength(indexHtml) / 1024).toFixed(1)} KB`);
 }
 
 run().catch((err) => {

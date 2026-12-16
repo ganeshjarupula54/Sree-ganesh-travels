@@ -2,6 +2,7 @@ import { VEHICLES, PACKAGES_DATA, state } from './data.js';
 import { getVehicle } from './pricing.js';
 import { syncAndOpenBooking } from './booking.js';
 import { setRentalMode, syncNavbarActive } from './loader.js';
+import { trackEvent } from './analytics.js';
 import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
@@ -31,6 +32,8 @@ function renderLocalGrid({ hydrate = false } = {}) {
       const v = getVehicle(vid);
       if (!v) return;
       const pkgId = state.localSelectedPkg[vid] || v.localPackages[0].id;
+      trackEvent('vehicle_selected', { vehicle_id: v.id, vehicle_category: v.category, seats: v.capacity, trip_type: 'local', selection_source: 'local_card' });
+      trackEvent('booking_started', { trip_type: 'local', start_source: 'local_card' });
       syncAndOpenBooking({ tripType: 'local', vehicleId: vid, localPkgId: pkgId, extraKm: '0', extraHr: '0' });
     },
     (e) => {
@@ -71,6 +74,8 @@ function renderOutstationGrid({ hydrate = false } = {}) {
       const v = getVehicle(vid);
       if (!v) return;
       const acPref = v.outstationMode === 'dual' ? (state.outSelectedAc[vid] || 'ac') : 'ac';
+      trackEvent('vehicle_selected', { vehicle_id: v.id, vehicle_category: v.category, seats: v.capacity, trip_type: 'outstation', selection_source: 'outstation_card' });
+      trackEvent('booking_started', { trip_type: 'outstation', start_source: 'outstation_card' });
       syncAndOpenBooking({ tripType: 'outstation', vehicleId: vid, acPref, days: '1', estDist: '' });
     }
   );
@@ -97,6 +102,11 @@ function renderFleetShowcase({ hydrate = false } = {}) {
       }
       const bookBtn = e.target.closest('.fl-book-btn');
       if (bookBtn) {
+        const v = getVehicle(bookBtn.dataset.flBook);
+        if (v) {
+          trackEvent('vehicle_selected', { vehicle_id: v.id, vehicle_category: v.category, seats: v.capacity, trip_type: 'local', selection_source: 'fleet_card' });
+          trackEvent('booking_started', { trip_type: 'local', start_source: 'fleet_card' });
+        }
         syncAndOpenBooking({ tripType: 'local', vehicleId: bookBtn.dataset.flBook });
       }
     }
@@ -117,8 +127,11 @@ function renderPackages({ hydrate = false } = {}) {
       if (!btn) return;
       const pkg = PACKAGES_DATA.find(item => item.id === btn.dataset.pkgId);
       if (!pkg) return;
+      const pkgTrip = pkg.tripType || 'outstation';
+      trackEvent('tour_package_selected', { package_id: pkg.id, package_region: pkg.region, trip_type: pkgTrip });
+      trackEvent('booking_started', { trip_type: pkgTrip, start_source: 'tour_package' });
       syncAndOpenBooking({
-        tripType: pkg.tripType || 'outstation',
+        tripType: pkgTrip,
         vehicleId: 'ertiga',
         destination: pkg.name,
         days: pkg.defaultDays || '1',

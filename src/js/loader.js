@@ -1,4 +1,5 @@
 import { state } from './data.js';
+import { trackEvent } from './analytics.js';
 
 const LOTTIE_SCRIPT = 'assets/js/{{LOTTIE_JS_FILE}}';
 let lottieLoadPromise = null;
@@ -170,6 +171,7 @@ function initLoaderAndTabs() {
   if (modeLocalBtn) {
     modeLocalBtn.addEventListener('click', () => {
       if (state.rentalMode === 'local') return;
+      trackEvent('rental_type_selected', { rental_mode: 'local', ui_source: 'rental_tabs' });
       showRoadLoader('Switching to Local Rentals...', () => {
         setRentalMode('local');
         syncNavbarActive('local-rentals');
@@ -179,6 +181,7 @@ function initLoaderAndTabs() {
   if (modeOutBtn) {
     modeOutBtn.addEventListener('click', () => {
       if (state.rentalMode === 'outstation') return;
+      trackEvent('rental_type_selected', { rental_mode: 'outstation', ui_source: 'rental_tabs' });
       showRoadLoader('Switching to Outstation Rentals...', () => {
         setRentalMode('outstation');
         syncNavbarActive('outstation-rentals');
@@ -202,6 +205,19 @@ function initLoaderAndTabs() {
     if (!href || href.charAt(0) !== '#') return;
     a.addEventListener('click', (ev) => {
       ev.preventDefault();
+      if (href === '#outstation-rentals' || href === '#local-rentals') {
+        const uiSrc = a.closest('#home') ? 'hero' : (a.classList.contains('mobile-nav-link') ? 'mobile_menu' : 'navbar');
+        trackEvent('rental_type_selected', {
+          rental_mode: href === '#outstation-rentals' ? 'outstation' : 'local',
+          ui_source: uiSrc
+        });
+      } else if (href === '#booking-section') {
+        const startSrc = a.closest('#home') ? 'hero_cta' : (a.closest('#site-header') ? 'header_cta' : 'nav_link');
+        trackEvent('booking_started', {
+          trip_type: document.getElementById('bw-trip-type')?.value || 'local',
+          start_source: startSrc
+        });
+      }
       const txt = sectionLabels[href] || 'Loading Section...';
       showRoadLoader(txt, () => {
         if (href === '#outstation-rentals') {

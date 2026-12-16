@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && npx --yes serve dist -l 4173",
-    "test": "node scripts/test-pricing.mjs",
+    "test": "node scripts/test-pricing.mjs && node scripts/test-ga4.mjs",
     "audit:dist": "node scripts/audit-dist.mjs",
     "verify": "npm run build && npm run test && npm run audit:dist"
   },

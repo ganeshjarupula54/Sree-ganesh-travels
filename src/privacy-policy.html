@@ -61,9 +61,17 @@
       </section>
 
       <section class="space-y-2">
-        <h2 class="font-display text-lg font-bold text-navy-900">3. No Website Database or Tracking Cookies</h2>
+        <h2 class="font-display text-lg font-bold text-navy-900">3. No Website Database &amp; Optional Analytics Consent</h2>
         <p>
-          This is a fast, static informational and quote-calculation website hosted on Cloudflare Pages. We do not store your booking form entries in a backend website database, do not create user accounts, and do not set advertising, behavioral profiling, or analytics tracking cookies. All fare calculations run locally inside your browser.
+          This is a fast, static website hosted on Cloudflare Workers. We do not store your booking form entries in any backend database, do not create user accounts, and do not use advertising or behavioral profiling cookies. All fare calculations run locally inside your browser.
+        </p>
+        <p class="text-sm text-muted">
+          With your explicit opt-in consent, we use Google Analytics 4 (<code class="text-xs font-semibold text-navy-900">G-SSXZ4C7SMV</code>) with advertising personalization, Google Signals, and automatic form/outbound link collection disabled. Only anonymous interaction events (such as rental mode switches, selected vehicle category, calculated estimate, and call or WhatsApp button clicks) are recorded &mdash; never your name, phone number, pickup or drop addresses, travel dates, or booking message text. If you decline or block analytics, all website and WhatsApp booking features continue to work normally.
+        </p>
+        <p class="pt-1">
+          <button type="button" data-consent-open class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-300 bg-white hover:border-navy-900 text-xs font-semibold text-navy-900 transition-colors">
+            Manage Analytics Consent
+          </button>
         </p>
       </section>
 
@@ -113,8 +121,10 @@
       <div class="flex items-center gap-4">
         <a href="privacy-policy.html" class="text-white font-semibold">Privacy Policy</a>
         <a href="terms-of-service.html" class="hover:text-gold-500 transition-colors">Terms of Service</a>
+        <button type="button" data-consent-open class="hover:text-gold-500 transition-colors">Analytics Settings</button>
       </div>
     </div>
   </footer>
+  <script src="assets/js/{{GA4_JS_FILE}}" defer></script>
 </body>
 </html>

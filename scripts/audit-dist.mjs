@@ -72,19 +72,26 @@ for (const [label, doc] of [
   assert.equal(unhashedMedia.length, 0, `Unhashed asset reference found in ${label}: ${unhashedMedia.map(m => m[0]).join(', ')}`);
 }
 
-// 5. Verify JS bundles (main + lazy Lottie), no eval/new Function, and no unhashed image refs in JS
+// 5. Verify JS bundles (main + lazy Lottie + GA4 init), no eval/new Function, and no unhashed image refs in JS
 const jsDir = path.join(DIST, 'assets', 'js');
 const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js'));
 const appJsName = jsFiles.find(f => f.startsWith('app.'));
 const lottieJsName = jsFiles.find(f => f.startsWith('road-lottie.'));
+const ga4JsName = jsFiles.find(f => f.startsWith('ga4.'));
 assert.ok(appJsName, 'Missing app.<hash>.min.js bundle');
 assert.ok(lottieJsName, 'Missing lazy road-lottie.<hash>.min.js bundle');
+assert.ok(ga4JsName, 'Missing self-hosted ga4.<hash>.min.js bundle');
 const appJsContent = fs.readFileSync(path.join(jsDir, appJsName), 'utf8');
+const ga4JsContent = fs.readFileSync(path.join(jsDir, ga4JsName), 'utf8');
 assert.ok(appJsContent.includes(lottieJsName), 'app.min.js must reference exact hashed lazy Lottie filename');
+assert.ok(ga4JsContent.includes('G-SSXZ4C7SMV') && ga4JsContent.includes('allow_google_signals') && ga4JsContent.includes('allow_ad_personalization_signals'), 'ga4 bundle missing measurement ID or privacy flags');
 assert.equal([...appJsContent.matchAll(/assets\/images\/[a-z0-9-]+\.(?:webp|png|jpg|mp4)/g)].length, 0, 'Unhashed image reference found in app.min.js');
 for (const f of jsFiles) {
   const code = fs.readFileSync(path.join(jsDir, f), 'utf8');
   assert.ok(!/\beval\s*\(/.test(code) && !/\bnew\s+Function\s*\(/.test(code), `Forbidden dynamic code execution in ${f}`);
+}
+for (const [label, doc] of [['index.html', html], ['404.html', notFound], ['privacy-policy.html', privacy], ['terms-of-service.html', terms]]) {
+  assert.ok(doc.includes(ga4JsName), `${label} must load hashed ${ga4JsName}`);
 }
 
 // 6. Every <img> has alt attribute
@@ -127,15 +134,18 @@ assert.equal(ld['@type'], 'AutoRental');
 assert.equal(ld.name, 'Sree Ganesh Travels');
 assert.ok(ld.image && /\.[a-f0-9]{8}\.jpg$/.test(ld.image), 'JSON-LD image must reference versioned asset');
 
-// 9. No inline event handlers or extra static scripts (only JSON-LD + deferred app.min.js)
+// 9. No inline event handlers or extra static scripts (JSON-LD + deferred ga4 + deferred app)
 assert.equal([...html.matchAll(/\bon[a-z]+="/g)].length, 0, 'Found inline event handler');
 const scriptTags = [...html.matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
-assert.equal(scriptTags.length, 2, `Expected exactly 2 static script tags, found ${scriptTags.length}`);
-assert.ok(scriptTags.some(t => t.includes('defer')), 'App script must use defer');
+assert.equal(scriptTags.length, 3, `Expected 3 static script tags (JSON-LD + ga4 + app), found ${scriptTags.length}`);
+assert.ok(scriptTags.filter(t => t.includes('defer')).length === 2, 'Both external scripts must use defer');
 
 // 10. Cloudflare _headers & zero stray dev/secret files in dist/
-assert.ok(headers.includes('Content-Security-Policy:'), 'Missing CSP');
-assert.ok(headers.includes("script-src 'self'"), 'CSP script-src must be self-only');
+const cspLine = headers.split(/\r?\n/).find(l => l.includes('Content-Security-Policy:')) || '';
+assert.ok(cspLine, 'Missing CSP');
+assert.ok(cspLine.includes("script-src 'self' https://www.googletagmanager.com"), 'CSP script-src must allow only self + googletagmanager.com');
+assert.ok(cspLine.includes('https://www.google-analytics.com') && cspLine.includes('https://region1.google-analytics.com'), 'CSP connect-src must include GA4 endpoints');
+assert.ok(!cspLine.includes('*') && !cspLine.includes("'unsafe-eval'") && !/script-src[^;]*'unsafe-inline'/.test(cspLine), 'CSP must not contain wildcards, unsafe-eval, or script-src unsafe-inline');
 assert.ok(headers.includes('Strict-Transport-Security: max-age=31536000; includeSubDomains'), 'Missing production HSTS header');
 assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
 assert.ok(headers.includes('X-Frame-Options: DENY'));

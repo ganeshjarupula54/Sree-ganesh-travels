@@ -28,6 +28,7 @@ import {
 } from './ui.js';
 import { initLoaderAndTabs } from './loader.js';
 import { renderIcons } from './icons.js';
+import { trackEvent } from './analytics.js';
 
 function initApp() {
   if (window.__SGT_INIT__) return;
@@ -101,9 +102,19 @@ function initApp() {
   document.querySelectorAll('.service-card-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const svc = btn.dataset.serviceTrip;
-      if (svc === 'airport') syncAndOpenBooking({ tripType: 'airport', vehicleId: 'sedan', destination: 'Hyderabad Airport (RGIA)' });
-      else if (svc === 'railway') syncAndOpenBooking({ tripType: 'railway', vehicleId: 'ertiga', destination: 'Hyderabad Railway Station' });
-      else if (svc === 'corporate') syncAndOpenBooking({ tripType: 'corporate', vehicleId: 'crysta', needGst: true });
+      if (svc === 'airport') {
+        trackEvent('vehicle_selected', { vehicle_id: 'sedan', vehicle_category: 'cars', seats: 5, trip_type: 'airport', selection_source: 'service_card' });
+        trackEvent('booking_started', { trip_type: 'airport', start_source: 'service_card' });
+        syncAndOpenBooking({ tripType: 'airport', vehicleId: 'sedan', destination: 'Hyderabad Airport (RGIA)' });
+      } else if (svc === 'railway') {
+        trackEvent('vehicle_selected', { vehicle_id: 'ertiga', vehicle_category: 'cars', seats: 7, trip_type: 'railway', selection_source: 'service_card' });
+        trackEvent('booking_started', { trip_type: 'railway', start_source: 'service_card' });
+        syncAndOpenBooking({ tripType: 'railway', vehicleId: 'ertiga', destination: 'Hyderabad Railway Station' });
+      } else if (svc === 'corporate') {
+        trackEvent('vehicle_selected', { vehicle_id: 'crysta', vehicle_category: 'cars', seats: 8, trip_type: 'corporate', selection_source: 'service_card' });
+        trackEvent('booking_started', { trip_type: 'corporate', start_source: 'service_card' });
+        syncAndOpenBooking({ tripType: 'corporate', vehicleId: 'crysta', needGst: true });
+      }
     });
   });
 
@@ -165,9 +176,26 @@ function initApp() {
     syncBookingFields({ preserveDays: true });
   });
 
+  document.getElementById('booking-form')?.addEventListener('focusin', () => {
+    trackEvent('booking_started', {
+      trip_type: document.getElementById('bw-trip-type')?.value || 'local',
+      start_source: 'booking_form'
+    });
+  }, { once: true });
+
   document.getElementById('bw-vehicle')?.addEventListener('change', (e) => {
-    state.booking.vehicleSelected = Boolean(e.target.value && getVehicle(e.target.value));
-    if (state.booking.vehicleSelected) setFieldError('bw-vehicle', '');
+    const selectedV = getVehicle(e.target.value);
+    state.booking.vehicleSelected = Boolean(e.target.value && selectedV);
+    if (state.booking.vehicleSelected) {
+      setFieldError('bw-vehicle', '');
+      trackEvent('vehicle_selected', {
+        vehicle_id: selectedV.id,
+        vehicle_category: selectedV.category,
+        seats: selectedV.capacity,
+        trip_type: document.getElementById('bw-trip-type')?.value || 'local',
+        selection_source: 'booking_dropdown'
+      });
+    }
     syncBookingFields({ preserveDays: true });
   });
 

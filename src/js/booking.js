@@ -5,8 +5,17 @@ import {
   addDaysIso, diffDaysInclusive
 } from './pricing.js';
 import { renderIcons } from './icons.js';
+import { trackEvent } from './analytics.js';
 
 let toastTimer = null;
+let fareTrackTimer = null;
+
+function scheduleFareEvent(payload) {
+  if (fareTrackTimer) clearTimeout(fareTrackTimer);
+  fareTrackTimer = setTimeout(() => {
+    trackEvent('fare_calculated', payload);
+  }, 350);
+}
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -144,7 +153,8 @@ let toastTimer = null;
         const tripType = document.getElementById('bw-trip-type').value;
         document.getElementById('bw-sel-bar-name').textContent = v.name;
         let meta = `${v.seatingLabel} · ${TRIP_LABELS[tripType]}`;
-        if (tripType === 'local') {
+        let reviewFareTotal = null;
+      if (tripType === 'local') {
           const pkgId = document.getElementById('bw-local-pkg').value;
           const pkg = v.localPackages.find(p => p.id === pkgId) || v.localPackages[0];
           meta = `${v.seatingLabel} · ${pkg.label} (${fmtINR(pkg.price)})`;
@@ -213,11 +223,13 @@ let toastTimer = null;
       const exclEl = document.getElementById('bw-summary-exclusions');
       listEl.textContent = '';
 
+      let reviewFareTotal = null;
       if (tripType === 'local') {
         const kmOk = v.extraKm === null || parseStrictNonNegativeInt(document.getElementById('bw-extra-km').value, true, LIMITS.MAX_EXTRA_KM).valid;
         const hrOk = v.extraHr === null || parseStrictNonNegativeInt(document.getElementById('bw-extra-hr').value, true, LIMITS.MAX_EXTRA_HR).valid;
 
         if (!kmOk || !hrOk) {
+          if (fareTrackTimer) clearTimeout(fareTrackTimer);
           labelEl.textContent = 'Check Inputs';
           totalEl.textContent = '—';
           if (mobLabel) mobLabel.textContent = 'Check Inputs';
@@ -253,11 +265,19 @@ let toastTimer = null;
         if (stickyLabel) stickyLabel.textContent = `${v.name} · ${fare.totalLabel}`;
         if (stickyTotal) stickyTotal.textContent = fmtINR(fare.total);
         exclEl.textContent = fare.exclusions;
+        scheduleFareEvent({
+          trip_type: 'local',
+          vehicle_id: v.id,
+          package_id: fare.pkg.id,
+          estimated_fare_inr: fare.total,
+          currency: 'INR'
+        });
       } else if (tripType === 'outstation') {
         const daysParsed = parseStrictPositiveInt(document.getElementById('bw-days').value, false, LIMITS.MAX_DAYS);
         const distParsed = parseStrictNonNegativeInt(document.getElementById('bw-est-distance').value, true, LIMITS.MAX_EST_DISTANCE);
 
         if (!daysParsed.valid || !distParsed.valid) {
+          if (fareTrackTimer) clearTimeout(fareTrackTimer);
           labelEl.textContent = 'Check Inputs';
           totalEl.textContent = '—';
           if (mobLabel) mobLabel.textContent = 'Check Inputs';
@@ -292,6 +312,15 @@ let toastTimer = null;
         if (stickyLabel) stickyLabel.textContent = `${v.name} · ${fare.totalLabel}`;
         if (stickyTotal) stickyTotal.textContent = fmtINR(fare.total);
         exclEl.textContent = fare.exclusions;
+        scheduleFareEvent({
+          trip_type: 'outstation',
+          vehicle_id: v.id,
+          ac_preference: fare.rateInfo.acText ? acPref : 'ac',
+          days: fare.days,
+          chargeable_km: fare.chargeableKm,
+          estimated_fare_inr: fare.total,
+          currency: 'INR'
+        });
       } else {
         const fare = calculateFare({ tripType, vehicleId: v.id });
         renderSummaryRow(listEl, 'Service', TRIP_LABELS[tripType], false);
@@ -706,6 +735,7 @@ let toastTimer = null;
         }
       }
 
+      let reviewFareTotal = null;
       if (tripType === 'local') {
         const fare = calculateFare({
           tripType: 'local',
@@ -723,6 +753,7 @@ let toastTimer = null;
           appendReviewItem(reviewGrid, 'Extra Hours', `${fare.extraHr} hr × ₹${fare.extraHrRate} = ${fmtINR(fare.extraHrCost)}`, false, false);
         }
         appendReviewItem(reviewGrid, fare.totalLabel, fmtINR(fare.total), false, true);
+        reviewFareTotal = fare.total;
         appendReviewItem(reviewGrid, 'Applicable Exclusions', fare.exclusions, true, false);
 
         msgLines.push('', 'Fare Breakdown');
@@ -754,6 +785,7 @@ let toastTimer = null;
         appendReviewItem(reviewGrid, 'Minimum Billable', `${fare.minBillableKm.toLocaleString('en-IN')} km (${fare.days} × 300 km/day)`, false, false);
         if (fare.hasEstKm) appendReviewItem(reviewGrid, 'Estimated Distance', `${fare.estKm.toLocaleString('en-IN')} km`, false, false);
         appendReviewItem(reviewGrid, fare.totalLabel, `${fmtINR(fare.total)} (${fare.chargeableKm.toLocaleString('en-IN')} km)`, false, true);
+        reviewFareTotal = fare.total;
         appendReviewItem(reviewGrid, 'Applicable Exclusions', fare.exclusions, true, false);
 
         msgLines.push(`Trip Preference: ${way}`);
@@ -788,7 +820,12 @@ let toastTimer = null;
       msgLines.push('', 'Note: Subject to vehicle availability and final confirmation by Sree Ganesh Travels.');
 
       state.lastWhatsAppMessage = msgLines.join('\n');
-      document.getElementById('bw-whatsapp-send-link').href = `https://wa.me/918897475573?text=${encodeURIComponent(state.lastWhatsAppMessage)}`;
+      const waLink = document.getElementById('bw-whatsapp-send-link');
+      waLink.href = `https://wa.me/918897475573?text=${encodeURIComponent(state.lastWhatsAppMessage)}`;
+      waLink.dataset.gaTrip = tripType;
+      waLink.dataset.gaVehicle = v.id;
+      waLink.dataset.gaFare = reviewFareTotal !== null ? String(reviewFareTotal) : '';
+      waLink.dataset.gaGst = gstNeeded ? '1' : '0';
     }
 
     function syncAndOpenBooking(opts) {
