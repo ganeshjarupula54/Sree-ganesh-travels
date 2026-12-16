@@ -658,6 +658,8 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
       `  <link rel="canonical" href="${canonicalUrl}" />`,
       `  <meta property="og:url" content="${canonicalUrl}" />`,
       `  <meta property="og:image" content="${cfg.siteUrl}/assets/images/og-share.jpg" />`,
+      `  <meta property="og:image:secure_url" content="${cfg.siteUrl}/assets/images/og-share.jpg" />`,
+      '  <meta property="og:image:type" content="image/jpeg" />',
       `  <meta property="og:image:alt" content="${escapeHtml(page.heroAlt)}" />`,
       '  <meta property="og:image:width" content="1200" />',
       '  <meta property="og:image:height" content="630" />',
