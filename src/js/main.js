@@ -247,7 +247,49 @@ function initApp() {
       });
     });
   }
-  bindStarGroup('.rate-star-btn', 'bw-rate-caption', 'bw-rate-go-btn');
+  bindStarGroup('.post-rate-star-btn', 'post-rate-caption', 'post-rate-go-btn');
+
+  // Record WhatsApp booking dispatch & prompt Google Review ONLY when user returns to site
+  const WA_PENDING_KEY = 'sgt_wa_pending_review';
+  const waSendLink = document.getElementById('bw-whatsapp-send-link');
+  const postRateModal = document.getElementById('post-booking-rate-modal');
+  const closePostRateBtn = document.getElementById('close-post-rate-modal');
+  const laterPostRateBtn = document.getElementById('post-rate-later-btn');
+  const postRateGoBtn = document.getElementById('post-rate-go-btn');
+
+  if (waSendLink) {
+    waSendLink.addEventListener('click', () => {
+      try { localStorage.setItem(WA_PENDING_KEY, String(Date.now())); } catch (_) {}
+    });
+  }
+
+  function maybeShowReturnReview() {
+    if (!postRateModal || getActiveModal()) return;
+    let rawTs = '';
+    try { rawTs = localStorage.getItem(WA_PENDING_KEY) || ''; } catch (_) { return; }
+    const ts = Number(rawTs);
+    if (!ts || !Number.isFinite(ts)) return;
+    const elapsed = Date.now() - ts;
+    if (elapsed < 1500) return;
+    try { localStorage.removeItem(WA_PENDING_KEY); } catch (_) {}
+    if (elapsed <= 7 * 86400 * 1000) {
+      openDialog(postRateModal, closePostRateBtn, document.activeElement);
+    }
+  }
+
+  if (postRateModal) {
+    closePostRateBtn?.addEventListener('click', () => closeDialog(postRateModal));
+    laterPostRateBtn?.addEventListener('click', () => closeDialog(postRateModal));
+    postRateGoBtn?.addEventListener('click', () => setTimeout(() => closeDialog(postRateModal), 120));
+    postRateModal.addEventListener('click', (e) => {
+      if (e.target === postRateModal) closeDialog(postRateModal);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') maybeShowReturnReview();
+    });
+    window.addEventListener('focus', maybeShowReturnReview);
+    setTimeout(maybeShowReturnReview, 700);
+  }
 
   // Accessible Modals (Local Tariff, Outstation Tariff)
   const modalPairs = [

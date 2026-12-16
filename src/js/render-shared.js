@@ -81,11 +81,14 @@ function renderOutstationGridHtml(outCat = 'all', outSelectedAc = {}) {
   return items.map(v => {
     const acPref = outSelectedAc[v.id] || 'ac';
     const fare = calculateFare({ tripType: 'outstation', vehicleId: v.id, acPref, days: 1, estKm: '' });
+    const cardImg = (v.outstationMode === 'dual' && acPref === 'non_ac' && v.outNonAcImage)
+      ? v.outNonAcImage
+      : (v.outImage || v.image);
 
     return `
       <article class="group bg-white rounded-md border border-slate-200/90 overflow-hidden flex flex-col">
         <div class="aspect-[16/10] bg-slate-100 overflow-hidden">
-          <img src="${escapeHtml(v.outImage || v.image)}" alt="${escapeHtml(v.alt)}" width="720" height="450" loading="lazy" decoding="async" class="w-full h-full object-cover img-zoom" />
+          <img src="${escapeHtml(cardImg)}" alt="${escapeHtml(v.alt)}" width="720" height="450" loading="lazy" decoding="async" class="w-full h-full object-cover img-zoom" />
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-3">
           <div>

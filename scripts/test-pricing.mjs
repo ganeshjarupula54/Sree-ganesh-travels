@@ -184,6 +184,11 @@ test('Shared SSR renderers output all vehicles, packages, FAQs and escape HTML s
   const outHtml = renderOutstationGridHtml('all', {});
   assert.equal([...outHtml.matchAll(/out-book-btn/g)].length, 11);
 
+  const nonAcTempoHtml = renderOutstationGridHtml('tempo', { tempo_12: 'non_ac' });
+  assert.ok(nonAcTempoHtml.includes('out-nonac-tempo-12.webp'), 'Non-AC tempo outstation card must switch to outNonAcImage');
+  const acTempoHtml = renderOutstationGridHtml('tempo', { tempo_12: 'ac' });
+  assert.ok(acTempoHtml.includes('out-tempo-12.webp'), 'AC tempo outstation card must use AC outImage');
+
   const fleetHtml = renderFleetGridHtml('all');
   assert.equal([...fleetHtml.matchAll(/fl-book-btn/g)].length, 11);
 

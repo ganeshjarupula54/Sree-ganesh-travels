@@ -33,6 +33,7 @@ for (const forbidden of [
   'sriganeshtravels2.vercel.app',
   'yourdomain.com',
   'wa-rate-modal',
+  'bw-google-rate-card',
   '4.9 / 155',
   'Sri Ganesh',
   '{{'
@@ -99,6 +100,7 @@ for (const a of blanks) {
 }
 
 // 8. Canonical links, crawlable legal links, sitemap & JSON-LD
+assert.ok(html.includes('id="post-booking-rate-modal"'), 'Missing post-booking return review modal');
 assert.ok(html.includes('href="https://sreeganeshtravels.in/"'), 'Missing canonical link on index.html');
 assert.ok(html.includes('href="/privacy-policy"') && html.includes('href="/terms-of-service"'), 'Missing crawlable footer links to legal pages');
 assert.ok(privacy.includes('<link rel="canonical" href="https://sreeganeshtravels.in/privacy-policy" />'), 'Missing canonical on privacy-policy.html');

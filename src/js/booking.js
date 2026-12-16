@@ -196,7 +196,12 @@ let toastTimer = null;
 
       const imgEl = document.getElementById('bw-summary-img');
       if (imgEl) {
-        imgEl.src = v.image;
+        const acVal = tripType === 'outstation' && v.outstationMode === 'dual'
+          ? (document.getElementById('bw-ac')?.value || 'ac')
+          : 'ac';
+        imgEl.src = tripType === 'outstation'
+          ? ((acVal === 'non_ac' && v.outNonAcImage) ? v.outNonAcImage : (v.outImage || v.image))
+          : v.image;
         imgEl.alt = v.alt;
       }
       document.getElementById('bw-summary-vehicle').textContent = v.name;
