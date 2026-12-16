@@ -13,16 +13,21 @@ function escapeHtml(val) {
     .replace(/'/g, '&#39;');
 }
 
-function filterVehiclesByCat(cat) {
-  if (cat === 'all') return VEHICLES;
-  if (cat === 'featured') {
-    return VEHICLES.filter(v => v.category === 'cars' || v.category === 'tempo' || v.category === 'urbania');
+function filterVehiclesByCat(cat, vehicleIds = null) {
+  let list = VEHICLES;
+  if (Array.isArray(vehicleIds) && vehicleIds.length > 0) {
+    const idSet = new Set(vehicleIds);
+    list = VEHICLES.filter(v => idSet.has(v.id));
   }
-  return VEHICLES.filter(v => v.category === cat);
+  if (cat === 'all') return list;
+  if (cat === 'featured') {
+    return list.filter(v => v.category === 'cars' || v.category === 'tempo' || v.category === 'urbania');
+  }
+  return list.filter(v => v.category === cat);
 }
 
-function renderLocalGridHtml(localCat = 'all', localSelectedPkg = {}) {
-  const items = filterVehiclesByCat(localCat);
+function renderLocalGridHtml(localCat = 'all', localSelectedPkg = {}, vehicleIds = null) {
+  const items = filterVehiclesByCat(localCat, vehicleIds);
   return items.map(v => {
     const selectedPkgId = localSelectedPkg[v.id] || v.localPackages[0].id;
     const fare = calculateFare({ tripType: 'local', vehicleId: v.id, localPkgId: selectedPkgId, extraKm: 0, extraHr: 0 });
@@ -76,8 +81,8 @@ function renderLocalGridHtml(localCat = 'all', localSelectedPkg = {}) {
   }).join('');
 }
 
-function renderOutstationGridHtml(outCat = 'all', outSelectedAc = {}) {
-  const items = filterVehiclesByCat(outCat);
+function renderOutstationGridHtml(outCat = 'all', outSelectedAc = {}, vehicleIds = null) {
+  const items = filterVehiclesByCat(outCat, vehicleIds);
   return items.map(v => {
     const acPref = outSelectedAc[v.id] || 'ac';
     const fare = calculateFare({ tripType: 'outstation', vehicleId: v.id, acPref, days: 1, estKm: '' });

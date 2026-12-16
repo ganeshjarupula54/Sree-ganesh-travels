@@ -1,6 +1,11 @@
-import { VEHICLES, PACKAGES_DATA } from './data.js';
+import { VEHICLES, PACKAGES_DATA, state as defaultState } from './data.js';
 import { fmtINR, calculateFare } from './pricing.js';
-import { escapeHtml, renderFaqsHtml } from './render-shared.js';
+import {
+  escapeHtml,
+  renderLocalGridHtml,
+  renderOutstationGridHtml,
+  renderFaqsHtml
+} from './render-shared.js';
 
 function byId(id) {
   return VEHICLES.find(v => v.id === id);
@@ -66,7 +71,7 @@ function renderVehicleSubsetTableHtml(vehicleIds, mode = 'full') {
             <th class="px-4 py-3 font-semibold text-right">Local Base</th>
             <th class="px-4 py-3 font-semibold text-right">Extra Usage</th>
             ${mode === 'outstation_split'
-              ? '<th class="px-4 py-3 font-semibold text-right">Outstation Non-AC</th><th class="px-4 py-3 font-semibold text-right">Outstation AC</th><th class="px-4 py-3 font-semibold text-right">Min. 300 Km/Day Base</th>'
+              ? '<th class="px-4 py-3 font-semibold text-right">Outstation Non-AC</th><th class="px-4 py-3 font-semibold text-right">Outstation with AC</th><th class="px-4 py-3 font-semibold text-right">Min. 300 Km/Day Base</th>'
               : '<th class="px-4 py-3 font-semibold text-right">Outstation (Min. 300 Km/Day)</th>'}
           </tr>
         </thead>
@@ -102,67 +107,115 @@ function renderVehicleSubsetTableHtml(vehicleIds, mode = 'full') {
   `;
 }
 
+function renderInteractiveVehicleCardsSection(cardConfig) {
+  if (!cardConfig) return '';
+  const { gridMode, vehicleIds, heading, sub } = cardConfig;
+  const idAttr = gridMode === 'outstation' ? 'outstation-grid' : 'local-grid';
+  const cardsHtml = gridMode === 'outstation'
+    ? renderOutstationGridHtml('all', defaultState.outSelectedAc, vehicleIds)
+    : renderLocalGridHtml('all', defaultState.localSelectedPkg, vehicleIds);
+  const colsClass = vehicleIds.length <= 2
+    ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-4xl'
+    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+
+  return `
+    <div class="space-y-4">
+      <div>
+        <h3 class="font-display text-lg sm:text-xl font-extrabold text-navy-900">${escapeHtml(heading)}</h3>
+        <p class="text-xs sm:text-sm text-muted mt-0.5">${escapeHtml(sub)}</p>
+      </div>
+      <div id="${idAttr}" data-ssr="1" data-filter-ids="${escapeHtml(vehicleIds.join(','))}" class="${colsClass}">
+        ${cardsHtml}
+      </div>
+    </div>
+  `;
+}
+
 function renderSingleVehicleDetailHtml(vehicleId) {
   const v = byId(vehicleId);
   if (!v) return '';
   const fareOut = calculateFare({ tripType: 'outstation', vehicleId: v.id, acPref: 'ac', days: 1, estKm: '' });
   return `
-    <div class="grid md:grid-cols-2 gap-6 items-start">
-      <div class="overflow-x-auto border border-slate-200 rounded-lg bg-white shadow-sm">
-        <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between">
-          <h3 class="font-display font-bold text-sm sm:text-base">${escapeHtml(v.name)} Local Packages</h3>
-          <span class="text-xs text-gold-500 font-semibold">${escapeHtml(v.seatingLabel)}</span>
+    <div class="space-y-8">
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <div class="min-w-0 lg:col-span-5">
+          <div id="local-grid" data-ssr="1" data-filter-ids="${escapeHtml(vehicleId)}">
+            ${renderLocalGridHtml('all', defaultState.localSelectedPkg, [vehicleId])}
+          </div>
         </div>
-        <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
-          <thead class="bg-slate-50 text-navy-900 border-b border-slate-200">
-            <tr>
-              <th class="px-4 py-2.5 font-semibold">Package Duration &amp; Distance</th>
-              <th class="px-4 py-2.5 font-semibold text-right">Base Tariff</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200">
-            ${v.localPackages.map(p => `
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-2.5 font-medium text-ink">${escapeHtml(p.label)}</td>
-                <td class="px-4 py-2.5 text-right font-bold text-navy-900">${escapeHtml(fmtINR(p.price))}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-muted">
-          Extra usage: ₹${escapeHtml(v.extraKm)}/km &middot; ₹${escapeHtml(v.extraHr)}/hr. Tolls, parking and driver food allowance are additional.
-        </div>
-      </div>
 
-      <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-4">
-        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
-          <div>
-            <h3 class="font-display font-bold text-base text-navy-900">${escapeHtml(v.name)} Outstation Tariff</h3>
-            <p class="text-xs text-muted mt-0.5">Highway &amp; multi-day chauffeur service from Hyderabad</p>
+        <div class="min-w-0 lg:col-span-7 space-y-5">
+          <div class="overflow-x-auto border border-slate-200 rounded-lg bg-white shadow-sm">
+            <div class="px-4 py-3 bg-navy-900 text-white flex items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-sm sm:text-base">${escapeHtml(v.name)} All 5 Local Slabs</h3>
+              <span class="text-xs text-gold-500 font-semibold">${escapeHtml(v.seatingLabel)}</span>
+            </div>
+            <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+              <thead class="bg-slate-50 text-navy-900 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5 font-semibold">Package Duration &amp; Distance</th>
+                  <th class="px-4 py-2.5 font-semibold text-right">Base Tariff</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${v.localPackages.map(p => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2.5 font-medium text-ink">${escapeHtml(p.label)}</td>
+                    <td class="px-4 py-2.5 text-right font-bold text-navy-900">${escapeHtml(fmtINR(p.price))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-muted">
+              Extra km: ₹${escapeHtml(v.extraKm)}/km &middot; Extra hr: ₹${escapeHtml(v.extraHr)}/hr.
+            </div>
           </div>
-          <span class="font-display text-xl font-extrabold text-navy-900 tabular-nums">₹${escapeHtml(v.outstationRate)}<span class="text-xs font-medium text-muted">/km</span></span>
+
+          <div class="bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
+              <div>
+                <h3 class="font-display font-bold text-base text-navy-900">${escapeHtml(v.name)} Outstation Tariff</h3>
+                <p class="text-xs text-muted mt-0.5">Highway &amp; multi-day chauffeur service from Hyderabad</p>
+              </div>
+              <span class="font-display text-xl font-extrabold text-navy-900 tabular-nums">₹${escapeHtml(v.outstationRate)}<span class="text-xs font-medium text-muted">/km</span></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="bg-slate-50 rounded-md p-3 border border-slate-200/80">
+                <div class="text-muted text-[11px]">Cabin Type</div>
+                <div class="font-semibold text-navy-900 mt-0.5">AC Vehicle</div>
+              </div>
+              <div class="bg-slate-50 rounded-md p-3 border border-slate-200/80">
+                <div class="text-muted text-[11px]">Minimum Daily Rule</div>
+                <div class="font-semibold text-navy-900 mt-0.5">300 Km / Day</div>
+              </div>
+              <div class="bg-slate-50 rounded-md p-3 border border-slate-200/80">
+                <div class="text-muted text-[11px]">1-Day Base (300 Km)</div>
+                <div class="font-bold text-navy-900 mt-0.5 tabular-nums">${escapeHtml(fmtINR(fareOut.total))}</div>
+              </div>
+            </div>
+            <p class="text-xs text-muted leading-relaxed">
+              Tolls, border tax, parking &amp; driver batta are additional. Seating is advertised as ${escapeHtml(v.seatingLabel)}; luggage &amp; passenger comfort confirmation is shared directly on WhatsApp.
+            </p>
+          </div>
         </div>
-        <dl class="space-y-2 text-xs sm:text-sm">
-          <div class="flex justify-between py-1 border-b border-slate-100">
-            <dt class="text-muted">Cabin Type</dt>
-            <dd class="font-semibold text-navy-900">AC Vehicle</dd>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100">
-            <dt class="text-muted">Minimum Daily Billing</dt>
-            <dd class="font-semibold text-navy-900">300 Km / Day</dd>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100">
-            <dt class="text-muted">1-Day Base Estimate (300 Km)</dt>
-            <dd class="font-bold text-navy-900 tabular-nums">${escapeHtml(fmtINR(fareOut.total))}</dd>
-          </div>
-        </dl>
-        <p class="text-xs text-muted leading-relaxed">
-          Outstation tolls, state border taxes, parking fees and driver allowance (batta) are billed as applicable. Seating is advertised as ${escapeHtml(v.seatingLabel)}; final passenger and luggage comfort confirmation is shared directly on WhatsApp.
-        </p>
       </div>
     </div>
   `;
 }
+
+const CARS_POSTER_NOTE = {
+  point1Title: '(i) Cars Local Extra Charges:',
+  point1Text: 'Extra km: Sedan ₹15, Ertiga (SUV) ₹20, Innova Crysta ₹25 · Extra hr: Sedan ₹150, Ertiga (SUV) ₹200, Crysta ₹300.',
+  point2Title: '(ii) Cars Outstation (Min. 300 Km/Day):',
+  point2Text: 'Sedan ₹14/km, Ertiga ₹18/km, Innova Crysta ₹25/km (AC) · Tolls, border tax, parking & driver batta are additional.'
+};
+
+const TEMPO_BUS_POSTER_NOTE = {
+  point1Title: '(i) Tempo, Urbania & Bus Local (Min. 8 Hrs/80 Km):',
+  point1Text: 'Extra km: 12S ₹30, 16S ₹35, 22S ₹45, 28S ₹50, 40S ₹60, 50S ₹65 (Urbania extra km/hr on enquiry) · Tolls, parking & driver food allowance additional.',
+  point2Title: '(ii) Tempo, Urbania & Bus Outstation (Min. 300 Km/Day):',
+  point2Text: 'Non-AC / with AC: 12S ₹28/₹30, 16S ₹33/₹35, 22S ₹43/₹45, 28S ₹45/₹50, 40S ₹55/₹60, 50S ₹60/₹65/km; 12S/15S Urbania ₹40/₹45 (with AC) · Tolls, border tax, parking & driver allowance additional.'
+};
 
 const SEO_SERVICE_PAGES = [
   {
@@ -172,27 +225,40 @@ const SEO_SERVICE_PAGES = [
     metaDescription: 'Book local car rental in Hyderabad from 4 Hrs / 40 Km to 12 Hrs / 120 Km for Sedan, Ertiga and Innova Crysta, plus 8 Hrs / 80 Km Tempo Traveller, Urbania and Buses from Sree Ganesh Travels.',
     eyebrow: 'Hyderabad Hourly City Packages',
     h1: 'Local Car Rental in Hyderabad',
+    heroBadge: 'Starts ₹1,599 · 4 Hrs / 40 Km',
+    heroWidth: 720,
+    heroHeight: 450,
     lead: 'Chauffeur-driven city packages from 4 Hrs / 40 Km up to 12 Hrs / 120 Km for meetings, family errands, hospital visits, airport runs and city sightseeing across Hyderabad.',
     heroImage: '/assets/images/fleet-sedan.webp',
-    heroAlt: 'White executive sedan available for hourly local car rental in Hyderabad',
+    heroAlt: 'White Ford Aspire executive sedan available for hourly local car rental in Hyderabad',
     bookingDefaults: { trip: 'local', cat: 'cars', vehicle: 'sedan', localPkg: '8h80k' },
+    roadNote: CARS_POSTER_NOTE,
     tariffHeading: 'Hyderabad Local Car & Group Rental Tariffs',
-    tariffSub: 'All rates pulled directly from Sree Ganesh Travels verified city slabs. Extra km, extra hour, tolls and parking rules shown below.',
+    tariffSub: 'Compare package slabs interactively on any vehicle card or check the complete verified city tariff schedule below.',
     renderTariffHtml: () => `
-      <div class="space-y-6">
-        ${renderLocalCarsMatrixHtml()}
-        <div>
-          <h3 class="font-display text-lg font-bold text-navy-900 mb-3">Local Group Fleet (Minimum 8 Hrs / 80 Km Package)</h3>
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'local',
+          vehicleIds: ['sedan', 'ertiga', 'crysta'],
+          heading: 'Choose Your Car or SUV Package',
+          sub: 'Select 4 Hrs / 40 Km up to 12 Hrs / 120 Km and tap Book Now to pre-fill your live fare below.'
+        })}
+        <div class="space-y-3">
+          <h3 class="font-display text-lg font-bold text-navy-900">Complete Car Local Package Matrix</h3>
+          ${renderLocalCarsMatrixHtml()}
+        </div>
+        <div class="space-y-3">
+          <h3 class="font-display text-lg font-bold text-navy-900">Local Group Fleet (Minimum 8 Hrs / 80 Km Package)</h3>
           ${renderVehicleSubsetTableHtml(['tempo_12', 'tempo_16', 'urbania_12', 'urbania_15', 'bus_22', 'bus_28', 'bus_40', 'bus_50'], 'full')}
         </div>
       </div>
     `,
     highlightsTitle: 'When Customers Choose Local Hourly Rentals',
     highlights: [
-      '4 Hrs / 40 Km & 6 Hrs / 60 Km packages fit Gachibowli, Financial District, Hitec City, Madhapur, Banjara Hills and Jubilee Hills office visits or shopping trips.',
-      '8 Hrs / 80 Km to 12 Hrs / 120 Km slabs support full-day Hyderabad itineraries including Charminar, Golconda Fort, Ramoji Film City, Wonderla, corporate delegations and wedding errands.',
-      'Extra km charges (₹15/km Sedan, ₹20/km Ertiga, ₹25/km Innova Crysta; ₹30–₹65/km on Tempo & Buses) apply strictly beyond your selected package slab. Tolls, parking and driver food allowance are additional.',
-      'GST tax invoices (GSTIN: 36CNRPG1515J1ZV) are provided for corporate and office expense claims upon request in the booking calculator below.'
+      { title: 'Short 4h–6h Business Errands', body: '4 Hrs / 40 Km and 6 Hrs / 60 Km packages suit Gachibowli, Financial District, Hitec City, Madhapur, Banjara Hills and Jubilee Hills office visits or shopping trips.' },
+      { title: 'Full-Day 8h–12h Hyderabad Tours', body: '8 Hrs / 80 Km to 12 Hrs / 120 Km slabs cover Charminar, Golconda Fort, Ramoji Film City, Wonderla, corporate delegations and wedding errands.' },
+      { title: 'Transparent Extra Km & Hour Rules', body: 'Extra km charges (₹15/km Sedan, ₹20/km Ertiga, ₹25/km Crysta; ₹30–₹65/km on Tempo & Buses) apply strictly beyond your selected package.' },
+      { title: 'GST Tax Invoices Available', body: 'GST bills (GSTIN: 36CNRPG1515J1ZV) are available for corporate and office expense claims upon request in the booking calculator below.' }
     ],
     relatedSlugs: ['outstation-cabs-hyderabad', 'innova-crysta-rental-hyderabad', 'car-rental-nallagandla'],
     faqs: [
@@ -206,7 +272,7 @@ const SEO_SERVICE_PAGES = [
       },
       {
         q: 'Are tolls and parking charges included in the local package price?',
-        a: 'No. Parking charges, toll fees and driver food allowance are additional to the base package fare.'
+        a: 'No. Applicable parking, tolls and driver food allowance (tempo, Urbania and buses) are additional to the base package fare.'
       },
       {
         q: 'Can I book a Force Urbania or Tempo Traveller for a full day in Hyderabad?',
@@ -221,19 +287,36 @@ const SEO_SERVICE_PAGES = [
     metaDescription: 'Outstation cab rental from Hyderabad across Sedan, Ertiga, Innova Crysta, 12–16 Seater Tempo Travellers, Urbania and 22–50 Seater Buses with minimum 300 km/day billing.',
     eyebrow: 'Highway & Multi-Day Chauffeur Travel',
     h1: 'Outstation Cabs & Group Fleet from Hyderabad',
+    heroBadge: 'From ₹14/km · Min. 300 Km/Day',
+    heroWidth: 960,
+    heroHeight: 600,
     lead: 'Per-kilometre outstation tariffs with minimum 300 km per calendar day billing across Telangana, Andhra Pradesh, Karnataka, Maharashtra and pan-South India routes.',
     heroImage: '/assets/images/fleet-ertiga.webp',
     heroAlt: 'White 7-seater Maruti Ertiga highway cab ready for outstation trips from Hyderabad',
     bookingDefaults: { trip: 'outstation', cat: 'all', vehicle: 'ertiga' },
+    roadNote: TEMPO_BUS_POSTER_NOTE,
     tariffHeading: 'Outstation Per-Kilometre Fleet Tariffs (Min. 300 Km / Day)',
-    tariffSub: 'Dual AC and Non-AC options on Tempo Travellers and Buses; dedicated AC tariffs on Cars and Urbania.',
-    renderTariffHtml: () => renderVehicleSubsetTableHtml(VEHICLES.map(v => v.id), 'outstation_split'),
+    tariffSub: 'Compare Cars, Tempo Travellers, Force Urbania and Buses live below—toggle AC / Non-AC on group vehicles.',
+    renderTariffHtml: () => `
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'outstation',
+          vehicleIds: ['sedan', 'ertiga', 'crysta', 'tempo_12', 'urbania_12', 'bus_22'],
+          heading: 'Popular Outstation Vehicles from Hyderabad',
+          sub: 'Check per-km tariff and 1-day (300 km) minimum base estimate, then click Book Now to customize your dates.'
+        })}
+        <div class="space-y-3">
+          <h3 class="font-display text-lg font-bold text-navy-900">All 11 Vehicles Outstation Rate Matrix (Min. 300 Km/Day)</h3>
+          ${renderVehicleSubsetTableHtml(VEHICLES.map(v => v.id), 'outstation_split')}
+        </div>
+      </div>
+    `,
     highlightsTitle: 'Outstation Billing Rules & Popular Trips',
     highlights: [
-      'Every outstation vehicle is billed for at least 300 kilometres per travel day. If actual highway distance exceeds days × 300 km, total estimated km is multiplied by the vehicle’s per-km tariff.',
-      'Popular pilgrimage and weekend departures from Hyderabad include Srisailam Mallikarjuna Temple and Yadagirigutta Sri Lakshmi Narasimha Swamy Temple.',
-      'Additional highway expenses — toll plaza fees, inter-state border taxes, parking fees and daily driver allowance (batta) — are billed separately and confirmed transparently before dispatch.',
-      '12 Seater Urbania (₹40/km) and 15 Seater Urbania (₹45/km) plus all Cars (Sedan ₹14/km, Ertiga ₹18/km, Innova Crysta ₹25/km) run as AC vehicles for highway comfort.'
+      { title: '300 Km/Day Minimum Rule', body: 'Every outstation vehicle bills at least 300 km per travel day. Longer trips bill estimated highway km × your chosen vehicle’s per-km tariff.' },
+      { title: 'Srisailam & Yadagirigutta Departures', body: 'Popular weekend temple and family routes from Hyderabad include Srisailam Mallikarjuna Temple and Yadagirigutta Sri Lakshmi Narasimha Swamy Temple.' },
+      { title: 'Clear Highway Additions', body: 'Highway tolls, state border taxes, parking fees and daily driver allowance (batta) are additional and clarified transparently before dispatch.' },
+      { title: 'AC & Non-AC Group Flexibility', body: 'All Cars and Force Urbania vans operate as AC vehicles, while Tempo Travellers and Buses offer both Non-AC and with AC per-km options.' }
     ],
     relatedSlugs: ['local-car-rental-hyderabad', 'tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad'],
     faqs: [
@@ -262,19 +345,23 @@ const SEO_SERVICE_PAGES = [
     metaDescription: 'Rent a chauffeur-driven 8-seater Toyota Innova Crysta in Hyderabad. Local packages from ₹3,499 and AC outstation tariff at ₹25/km (min. 300 km/day). GST billing available.',
     eyebrow: '8-Seater Executive MPV',
     h1: 'Innova Crysta Rental in Hyderabad',
+    heroBadge: 'Local from ₹3,499 · Outstation ₹25/km AC',
+    heroWidth: 960,
+    heroHeight: 600,
     lead: 'Chauffeur-driven Toyota Innova Crysta (8 Seater) for executive guest transfers, RGIA airport pickups, corporate roadshows and comfortable multi-day highway journeys.',
     heroImage: '/assets/images/fleet-innova-crysta.webp',
     heroAlt: 'Pearl white Toyota Innova Crysta 8-seater executive MPV in Hyderabad',
     bookingDefaults: { trip: 'local', cat: 'cars', vehicle: 'crysta', localPkg: '8h80k' },
+    roadNote: CARS_POSTER_NOTE,
     tariffHeading: 'Innova Crysta Verified Tariff Card',
-    tariffSub: 'All 5 local hourly packages and AC highway per-kilometre rate from Sree Ganesh Travels central tariff schedule.',
+    tariffSub: 'Interactive 8-seater Crysta package card alongside all 5 local slabs and AC highway per-km breakdown.',
     renderTariffHtml: () => renderSingleVehicleDetailHtml('crysta'),
     highlightsTitle: 'Ideal Journeys for Toyota Innova Crysta',
     highlights: [
-      'Corporate hospitality & Gachibowli / Financial District executive travel with GST tax invoice support (GSTIN: 36CNRPG1515J1ZV).',
-      'RGIA Shamshabad Airport arrivals and Secunderabad railway transfers with ample space for guests and suitcases.',
-      'Smooth multi-day outstation trips for families visiting Srisailam, Tirupati routes, or regional business sites at ₹25/km AC (minimum 300 km/day).',
-      'Advertised vehicle class is Innova Crysta (8 Seater). If travelling with full luggage and 7+ adults, mention luggage details so our dispatch team confirms seating suitability.'
+      { title: 'Executive & Corporate Travel', body: 'Preferred for Gachibowli, Financial District and Hitec City leadership visits with GST tax invoice support (GSTIN: 36CNRPG1515J1ZV).' },
+      { title: 'RGIA Airport & Railway Transfers', body: 'Dedicated Shamshabad Airport arrivals and Secunderabad station pickups with spacious cabin legroom and luggage boot capacity.' },
+      { title: 'Multi-Day Highway Comfort', body: 'Available at ₹25/km AC (minimum 300 km/day = ₹7,500/day base) for Srisailam, temple circuits and outstation business travel.' },
+      { title: 'Confirmed Seating Guidance', body: 'Advertised as 8 Seater. When carrying 7+ adults with large suitcases, share luggage details in the form below so dispatch confirms comfort.' }
     ],
     relatedSlugs: ['local-car-rental-hyderabad', 'outstation-cabs-hyderabad', 'urbania-rental-hyderabad'],
     faqs: [
@@ -288,7 +375,7 @@ const SEO_SERVICE_PAGES = [
       },
       {
         q: 'Can we get a GST invoice for corporate Innova Crysta bookings?',
-        a: 'Yes. Select "Require GST Tax Invoice" in the booking form below, and our team issues GST bills under GSTIN 36CNRPG1515J1ZV.'
+        a: 'Yes. Select "GST Invoice Required" in the booking form below, and our team issues GST bills under GSTIN 36CNRPG1515J1ZV.'
       },
       {
         q: 'Does Innova Crysta support RGIA airport pickup and drop?',
@@ -303,19 +390,33 @@ const SEO_SERVICE_PAGES = [
     metaDescription: '12 seater and 16 seater Tempo Traveller rental in Hyderabad for family trips, weddings and corporate offsites. Local 8h/80km packages and AC/Non-AC outstation rates.',
     eyebrow: '12 & 16 Seater Group Travel',
     h1: '12 & 16 Seater Tempo Traveller Rental in Hyderabad',
+    heroBadge: 'Local from ₹8,500 · Outstation ₹28–₹35/km',
+    heroWidth: 720,
+    heroHeight: 450,
     lead: 'Well-maintained 12 Seater and 16 Seater Tempo Travellers with AC and Non-AC outstation choices for family pilgrimages, wedding guest transport and weekend group tours.',
     heroImage: '/assets/images/out-tempo-16.webp',
     heroAlt: 'White 16-seater Tempo Traveller ready for group outstation journeys from Hyderabad',
     bookingDefaults: { trip: 'outstation', cat: 'tempo', vehicle: 'tempo_12' },
+    roadNote: TEMPO_BUS_POSTER_NOTE,
     tariffHeading: '12 & 16 Seater Tempo Traveller Tariffs',
-    tariffSub: 'Minimum 8 Hrs / 80 Km for local Hyderabad hire and minimum 300 Km / Day for outstation highway trips.',
-    renderTariffHtml: () => renderVehicleSubsetTableHtml(['tempo_12', 'tempo_16'], 'outstation_split'),
+    tariffSub: 'Toggle Non-AC and AC on either Tempo Traveller card below, or review both local and highway slabs side by side.',
+    renderTariffHtml: () => `
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'outstation',
+          vehicleIds: ['tempo_12', 'tempo_16'],
+          heading: 'Select 12 Seater or 16 Seater Tempo Traveller',
+          sub: 'Switch between Non-AC and AC tariffs right on the card and click Book Now to configure your dates.'
+        })}
+        ${renderVehicleSubsetTableHtml(['tempo_12', 'tempo_16'], 'outstation_split')}
+      </div>
+    `,
     highlightsTitle: 'Tempo Traveller Booking Highlights',
     highlights: [
-      '12 Seater Tempo Traveller: ₹8,500 local (8 Hrs / 80 Km, extra km ₹30/km), or ₹28/km Non-AC and ₹30/km AC for outstation travel.',
-      '16 Seater Tempo Traveller: ₹11,500 local (8 Hrs / 80 Km, extra km ₹35/km), or ₹33/km Non-AC and ₹35/km AC for outstation travel.',
-      'Ideal when one car cannot fit extended families or corporate teams for Srisailam, Yadagirigutta, Ramoji Film City or Hyderabad wedding events.',
-      'Extra hours on Tempo Travellers are confirmed based on trip schedule. Tolls, border taxes, parking and driver allowance are additional.'
+      { title: '12 Seater Verified Tariffs', body: '₹8,500 local (8 Hrs / 80 Km, extra km ₹30/km), or ₹28/km Non-AC and ₹30/km AC for outstation travel (min. 300 km/day).' },
+      { title: '16 Seater Verified Tariffs', body: '₹11,500 local (8 Hrs / 80 Km, extra km ₹35/km), or ₹33/km Non-AC and ₹35/km AC for outstation travel (min. 300 km/day).' },
+      { title: 'Group Tours & Pilgrimages', body: 'Suited for Srisailam, Yadagirigutta, Ramoji Film City, family wedding guest movements and corporate team outings together in one vehicle.' },
+      { title: 'Honest Extra-Hour Confirmation', body: 'Local extra-hour charges depend on total trip duration and are shared openly by our fleet team on WhatsApp before confirming.' }
     ],
     relatedSlugs: ['urbania-rental-hyderabad', 'bus-rental-hyderabad', 'outstation-cabs-hyderabad'],
     faqs: [
@@ -344,19 +445,33 @@ const SEO_SERVICE_PAGES = [
     metaDescription: '12 seater and 15 seater Force Urbania luxury passenger van rental in Hyderabad. AC-only outstation travel from ₹40/km and local 8h/80km packages from Sree Ganesh Travels.',
     eyebrow: 'Premium Luxury Passenger Vans',
     h1: '12 & 15 Seater Force Urbania Rental in Hyderabad',
+    heroBadge: 'Local from ₹13,500 · Outstation ₹40–₹45/km AC',
+    heroWidth: 720,
+    heroHeight: 450,
     lead: 'Next-generation Force Urbania 12 Seater and 15 Seater AC vans designed for VIP delegations, corporate leadership offsites, luxury family holidays and destination events.',
     heroImage: '/assets/images/fleet-urbania-12.webp',
     heroAlt: 'Metallic grey 12-seater Force Urbania luxury passenger van in Hyderabad',
     bookingDefaults: { trip: 'local', cat: 'urbania', vehicle: 'urbania_12' },
+    roadNote: TEMPO_BUS_POSTER_NOTE,
     tariffHeading: 'Force Urbania 12 & 15 Seater Verified Tariffs',
-    tariffSub: 'Force Urbania operates exclusively as an AC vehicle. Extra km and extra hour charges beyond 8 Hrs / 80 Km are confirmed on enquiry.',
-    renderTariffHtml: () => renderVehicleSubsetTableHtml(['urbania_12', 'urbania_15'], 'outstation_split'),
+    tariffSub: 'Force Urbania runs strictly with AC for outstation journeys. Local extra km/hr beyond 8 Hrs / 80 Km are confirmed directly on enquiry.',
+    renderTariffHtml: () => `
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'outstation',
+          vehicleIds: ['urbania_12', 'urbania_15'],
+          heading: '12 Seater & 15 Seater Force Urbania Options',
+          sub: 'Both models shown below—tap Book Now on either Urbania to calculate Local 8h/80km or Outstation AC rates.'
+        })}
+        ${renderVehicleSubsetTableHtml(['urbania_12', 'urbania_15'], 'outstation_split')}
+      </div>
+    `,
     highlightsTitle: 'Force Urbania Service Details',
     highlights: [
-      '12 Seater Urbania: ₹13,500 for 8 Hrs / 80 Km local city use, or ₹40/km AC for outstation travel (min. 300 km/day = ₹12,000/day base).',
-      '15 Seater Urbania: ₹16,500 for 8 Hrs / 80 Km local city use, or ₹45/km AC for outstation travel (min. 300 km/day = ₹13,500/day base).',
-      'Quiet cabin refinement, wide panoramic windows and tall headroom suited for VIP airport transfers, Financial District corporate visitors and long highway routes.',
-      'Unlike standard Tempo Travellers, Urbania extra km and extra hour charges beyond the 8 Hrs / 80 Km local slab are confirmed directly with the owner based on route and hours.'
+      { title: '12 Seater Force Urbania', body: '₹13,500 local package (8 Hrs / 80 Km) or ₹40/km with AC for outstation travel (min. 300 km/day = ₹12,000/day base).' },
+      { title: '15 Seater Force Urbania', body: '₹16,500 local package (8 Hrs / 80 Km) or ₹45/km with AC for outstation travel (min. 300 km/day = ₹13,500/day base).' },
+      { title: 'Executive Group Cabin', body: 'Wide panoramic windows, tall standing headroom and refined suspension suited for VIP airport transfers, Financial District delegations and multi-day tours.' },
+      { title: 'Transparent Enquiry Extras', body: 'Per our verified tariff poster, Urbania extra km/hr charges beyond 8 Hrs / 80 Km are confirmed directly by the owner rather than guessed.' }
     ],
     relatedSlugs: ['tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'bus-rental-hyderabad'],
     faqs: [
@@ -374,7 +489,7 @@ const SEO_SERVICE_PAGES = [
       },
       {
         q: 'Can corporate teams request GST invoices for Force Urbania charters?',
-        a: 'Yes. Check "Require GST Tax Invoice" in the booking calculator below before sending your request on WhatsApp.'
+        a: 'Yes. Check "GST Invoice Required" in the booking calculator below before sending your request on WhatsApp.'
       }
     ]
   },
@@ -385,19 +500,33 @@ const SEO_SERVICE_PAGES = [
     metaDescription: 'Rent 22, 28, 40 and 50 seater buses and mini-coaches in Hyderabad for weddings, corporate events and outstation group charters with AC and Non-AC tariffs.',
     eyebrow: '22, 28, 40 & 50 Seater Charter Coaches',
     h1: '22 to 50 Seater Bus & Mini-Coach Rental in Hyderabad',
+    heroBadge: 'Local from ₹13,500 · Outstation ₹43–₹65/km',
+    heroWidth: 720,
+    heroHeight: 450,
     lead: 'Dependable mini-buses and full-size charter coaches with both AC and Non-AC outstation pricing for Hyderabad weddings, college outings, conferences and institutional group travel.',
     heroImage: '/assets/images/fl-bus-50.webp',
     heroAlt: 'Modern white 50-seater full-size tourist charter bus in Hyderabad',
     bookingDefaults: { trip: 'outstation', cat: 'buses', vehicle: 'bus_22' },
+    roadNote: TEMPO_BUS_POSTER_NOTE,
     tariffHeading: 'Charter Bus Tariff Schedule (22 to 50 Seater)',
-    tariffSub: 'Minimum 8 Hrs / 80 Km for Hyderabad city events; minimum 300 Km / Day for outstation group charters.',
-    renderTariffHtml: () => renderVehicleSubsetTableHtml(['bus_22', 'bus_28', 'bus_40', 'bus_50'], 'outstation_split'),
+    tariffSub: 'Compare Non-AC vs with AC options across all 4 coach capacities below, or book directly for weddings and group events.',
+    renderTariffHtml: () => `
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'outstation',
+          vehicleIds: ['bus_22', 'bus_28', 'bus_40', 'bus_50'],
+          heading: '22, 28, 40 & 50 Seater Coach Fleet',
+          sub: 'Toggle Non-AC and AC directly on each bus card to view live 300 km/day base estimates.'
+        })}
+        ${renderVehicleSubsetTableHtml(['bus_22', 'bus_28', 'bus_40', 'bus_50'], 'outstation_split')}
+      </div>
+    `,
     highlightsTitle: 'Group & Charter Coach Planning',
     highlights: [
-      '4 verified coach sizes: 22 Seater Mini Bus (₹13,500 local), 28 Seater Coach (₹15,500 local), 40 Seater Bus (₹19,000 local) and 50 Seater Full-Size Coach (₹21,500 local).',
-      'Local extra km rates range transparently from ₹45/km (22S) to ₹65/km (50S). Outstation Non-AC (₹43–₹60/km) and AC (₹45–₹65/km) rates apply.',
-      'Widely booked for multi-venue Hyderabad wedding shuttles, IT park employee outings from Gachibowli, academic tours and convention transfers.',
-      'Toll taxes, inter-state permits, parking charges and driver allowance (batta) are additional. Final route access and parking clearance are confirmed prior to dispatch.'
+      { title: '4 Verified Coach Capacities', body: '22 Seater Mini Bus (₹13,500 local), 28 Seater Coach (₹15,500 local), 40 Seater Bus (₹19,000 local) and 50 Seater Coach (₹21,500 local).' },
+      { title: 'Dual Non-AC & AC Highway Pricing', body: 'Local extra km ranges from ₹45/km to ₹65/km; outstation runs from ₹43/km (Non-AC) up to ₹65/km (AC) with 300 km/day billing.' },
+      { title: 'Weddings, Colleges & IT Offsites', body: 'Ideal for multi-venue Hyderabad wedding guest shuttles, Gachibowli employee outings, academic field trips and convention transport.' },
+      { title: 'Clear Route & Permit Confirmation', body: 'Toll taxes, inter-state border permits, parking and driver allowance are additional; route access is confirmed prior to dispatch.' }
     ],
     relatedSlugs: ['tempo-traveller-rental-hyderabad', 'urbania-rental-hyderabad', 'car-rental-nallagandla'],
     faqs: [
@@ -411,7 +540,7 @@ const SEO_SERVICE_PAGES = [
       },
       {
         q: 'Can we book multiple buses for wedding guest shuttles or corporate events?',
-        a: 'Yes. Select Group & Corporate Transportation in the booking calculator below and mention your vehicle count and venues in Special Notes.'
+        a: 'Yes. Select Group & Corporate Transportation in the booking calculator below and mention your vehicle count and venues in Special Requirements.'
       },
       {
         q: 'Are GST bills available for corporate or college bus bookings?',
@@ -426,33 +555,46 @@ const SEO_SERVICE_PAGES = [
     metaDescription: 'Trusted local car rental in Nallagandla and Gopanapally near Tellapur, Gachibowli and Financial District. Sedans, Ertiga, Innova Crysta, Tempo & Buses by SRI GANESH TRAVELS SERVICES.',
     eyebrow: 'SRI GANESH TRAVELS SERVICES · Nallagandla & Gopanapally Hub',
     h1: 'Car & Tempo Rental in Nallagandla, Gopanapally & Gachibowli',
+    heroBadge: 'Local Dispatch · West Hyderabad',
+    heroWidth: 1280,
+    heroHeight: 720,
     lead: 'Operating directly from Nallagandla and Gopanapally, Hyderabad — serving Tellapur, Financial District, Lingampally railway station, Gachibowli and fast Outer Ring Road (ORR) airport transfers.',
-    heroImage: '/assets/images/mode-local.webp',
-    heroAlt: 'Sree Ganesh Travels white sedan dispatched in Hyderabad for Nallagandla and Gachibowli pickups',
+    heroImage: '/assets/images/hero-hyderabad-fleet-1280.webp',
+    heroAlt: 'Sree Ganesh Travels white sedan, Ertiga and Innova Crysta fleet in Hyderabad near Gachibowli and Durgam Cheruvu',
     bookingDefaults: { trip: 'local', cat: 'cars', vehicle: 'sedan', localPkg: '4h40k' },
+    roadNote: CARS_POSTER_NOTE,
     tariffHeading: 'Nallagandla & Gachibowli Local Car Tariffs',
-    tariffSub: 'Quick local dispatch across West Hyderabad — complete hourly slabs for Sedan, Ertiga and Innova Crysta.',
+    tariffSub: 'Fast local dispatch from our Nallagandla & Gopanapally base—choose Sedan, Ertiga or Innova Crysta hourly slabs below.',
     renderTariffHtml: () => `
-      <div class="space-y-6">
+      <div class="space-y-8">
+        ${renderInteractiveVehicleCardsSection({
+          gridMode: 'local',
+          vehicleIds: ['sedan', 'ertiga', 'crysta'],
+          heading: 'Local Cars Ready Near Nallagandla & Gachibowli',
+          sub: 'Choose 4h/40k to 12h/120k directly on any car card or tap Book Now to open your trip summary.'
+        })}
         ${renderLocalCarsMatrixHtml()}
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-navy-900 text-white border border-gold-500/30 rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
           <div>
-            <h3 class="font-display font-bold text-base text-navy-900">Direct Garage &amp; Dispatch Point</h3>
-            <p class="text-xs sm:text-sm text-muted mt-1">SRI GANESH TRAVELS SERVICES &middot; Nallagandla, Gopanapally, Hyderabad, Telangana</p>
-            <p class="text-xs text-ink font-medium mt-1">Phones: <a href="tel:+918897475573" class="underline hover:text-gold-600">+91 88974 75573</a> &middot; <a href="tel:+919666143733" class="underline hover:text-gold-600">+91 96661 43733</a></p>
+            <div class="text-xs font-bold uppercase tracking-widest text-gold-500">Verified Local Garage &amp; Dispatch Point</div>
+            <h3 class="font-display font-bold text-lg text-white mt-1">SRI GANESH TRAVELS SERVICES</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Nallagandla, Gopanapally, Hyderabad, Telangana</p>
+            <p class="text-xs text-slate-200 font-medium mt-1.5">
+              Phones: <a href="tel:+918897475573" class="underline hover:text-gold-500">+91 88974 75573</a> &middot; <a href="tel:+919666143733" class="underline hover:text-gold-500">+91 96661 43733</a>
+            </p>
           </div>
-          <a href="https://maps.google.com/maps?cid=2464036631670611677" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold transition-colors">
-            <span>View Directions on Google Maps</span>
+          <a href="https://maps.google.com/maps?cid=2464036631670611677" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-xs sm:text-sm transition-colors">
+            <span>Get Directions on Google Maps</span>
           </a>
         </div>
       </div>
     `,
     highlightsTitle: 'West Hyderabad Areas & Services Covered',
     highlights: [
-      'Home-base dispatch in Nallagandla and Gopanapally with timely pickups across Tellapur, Gachibowli, Financial District, Kokapet, Hitec City and Chandanagar.',
-      'Direct Outer Ring Road (ORR) airport transfers to RGIA Shamshabad and station pickups from Lingampally and Secunderabad railway stations.',
-      'Immediate availability for hourly local errands (starting ₹1,599 for 4 Hrs / 40 Km in Sedan) as well as weekend Tempo Traveller and bus charters.',
-      'Transparent owner confirmation directly via WhatsApp (+91 88974 75573) with GST invoices (36CNRPG1515J1ZV) when required for work travel.'
+      { title: 'Nallagandla & Gopanapally Home Base', body: 'Direct dispatch serving gated communities across Nallagandla, Gopanapally, Tellapur, Kokapet, Gachibowli, Financial District and Chandanagar.' },
+      { title: 'ORR Airport & Lingampally Pickups', body: 'Dedicated RGIA Shamshabad Airport drops via Outer Ring Road plus Lingampally and Secunderabad railway station pickups.' },
+      { title: 'Hourly Cars to 50-Seater Coaches', body: 'Start with a 4 Hrs / 40 Km Sedan at ₹1,599 or hire 12/16 Tempo Travellers, Urbania luxury vans and up to 50-seater charter buses.' },
+      { title: 'Direct Owner WhatsApp & GST Billing', body: 'Instant enquiry routing via WhatsApp (+91 88974 75573) with official GST invoices (36CNRPG1515J1ZV) on request.' }
     ],
     relatedSlugs: ['local-car-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'outstation-cabs-hyderabad'],
     faqs: [
@@ -482,12 +624,12 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
     .map(slug => SEO_SERVICE_PAGES.find(p => p.slug === slug))
     .filter(Boolean)
     .map(rel => `
-      <a href="/${escapeHtml(rel.slug)}" class="group bg-white border border-slate-200 hover:border-gold-500 rounded-lg p-4 transition-all flex items-center justify-between gap-3">
+      <a href="/${escapeHtml(rel.slug)}" class="group bg-[#12161F] border border-white/15 hover:border-gold-500 rounded-md p-4 transition-all flex items-center justify-between gap-3">
         <div>
-          <div class="text-xs font-semibold text-gold-600">${escapeHtml(rel.eyebrow)}</div>
-          <div class="font-display text-sm sm:text-base font-bold text-navy-900 mt-0.5">${escapeHtml(rel.shortLabel)}</div>
+          <div class="text-[11px] font-semibold text-gold-500">${escapeHtml(rel.eyebrow)}</div>
+          <div class="font-display text-sm sm:text-base font-bold text-white mt-0.5">${escapeHtml(rel.shortLabel)}</div>
         </div>
-        <span class="text-navy-900 group-hover:text-gold-600 font-bold text-sm" aria-hidden="true">&rarr;</span>
+        <span class="text-gold-500 group-hover:text-white font-bold text-sm" aria-hidden="true">&rarr;</span>
       </a>
     `).join('');
 
@@ -596,6 +738,9 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
 
   const jsonLd = `  <script type="application/ld+json">\n${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)}\n  </script>`;
 
+  const imgW = page.heroWidth || 720;
+  const imgH = page.heroHeight || 450;
+
   return `<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
@@ -610,6 +755,7 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/playfair-display-latin-700-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-400-normal.woff2" crossorigin />
+  <link rel="preload" as="image" href="${escapeHtml(page.heroImage)}" fetchpriority="high" />
 ${seoHeadLines.join('\n')}
   <link rel="stylesheet" href="/assets/css/${cssFilename}" />
 ${jsonLd}
@@ -671,44 +817,60 @@ ${jsonLd}
   </header>
 
   <main id="main-content">
-    <section class="bg-navy-900 text-white py-10 sm:py-14 border-b border-navy-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex items-center gap-2">
+    <!-- Homepage-Matched Dark Editorial Hero with Crisp Vehicle Showcase -->
+    <section class="relative overflow-hidden bg-navy-900 text-white py-9 sm:py-12 lg:py-16 border-b border-navy-800">
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" class="mb-5 text-xs text-slate-300 flex items-center gap-2">
           <a href="/" class="hover:text-gold-500 transition-colors">Home</a>
           <span aria-hidden="true">/</span>
           <span class="text-gold-500 font-semibold">${escapeHtml(page.shortLabel)}</span>
         </nav>
 
-        <div class="grid lg:grid-cols-12 gap-8 items-center">
-          <div class="lg:col-span-7 space-y-4">
-            <p class="text-xs font-bold uppercase tracking-widest text-gold-500">${escapeHtml(page.eyebrow)}</p>
-            <h1 class="font-editorial text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight">
+        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-6 space-y-4">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-gold-500 hero-text-shadow">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold-500" aria-hidden="true"></span>
+              <span>${escapeHtml(page.eyebrow)}</span>
+            </div>
+            <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[2.85rem] font-bold text-white leading-[1.1] tracking-tight hero-text-shadow">
               ${escapeHtml(page.h1)}
             </h1>
-            <p class="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+            <p class="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
               ${escapeHtml(page.lead)}
             </p>
             <div class="flex flex-wrap items-center gap-3 pt-1">
-              <a href="#booking-section" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm shadow-md transition-colors">
+              <a href="#booking-section" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm shadow-lg transition-colors">
                 <span>Calculate Fare &amp; Book</span>
+                <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
               </a>
-              <a href="tel:+918897475573" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md border border-white/25 bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition-colors">
+              <a href="tel:+918897475573" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md border border-white/30 bg-white/10 hover:bg-white/15 text-white font-semibold text-sm backdrop-blur-sm transition-colors">
                 <i data-lucide="phone" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
-                <span>Call +91 88974 75573</span>
+                <span>Call 88974 75573</span>
               </a>
+            </div>
+            <div class="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+              <span>Nallagandla &middot; Gachibowli, Hyderabad</span>
+              <span class="text-gold-500 font-semibold">GST Invoices: 36CNRPG1515J1ZV</span>
             </div>
           </div>
 
-          <div class="lg:col-span-5">
-            <div class="aspect-[16/10] rounded-lg overflow-hidden border border-white/15 bg-navy-800 shadow-lg">
-              <img src="${escapeHtml(page.heroImage)}" alt="${escapeHtml(page.heroAlt)}" width="720" height="450" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />
+          <div class="lg:col-span-6">
+            <div class="relative rounded-xl overflow-hidden border border-gold-500/35 bg-navy-800 shadow-2xl">
+              <div class="aspect-[16/10] bg-navy-800 overflow-hidden">
+                <img src="${escapeHtml(page.heroImage)}" alt="${escapeHtml(page.heroAlt)}" width="${imgW}" height="${imgH}" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />
+              </div>
+              <div class="px-4 py-2.5 bg-navy-900/95 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-white truncate">${escapeHtml(page.shortLabel)}</span>
+                <span class="text-gold-500 font-bold shrink-0">${escapeHtml(page.heroBadge)}</span>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="py-10 sm:py-12 bg-white border-b border-slate-200">
+    <!-- Vehicles & Transparent Tariffs -->
+    <section class="py-10 sm:py-14 bg-white scroll-mt-20">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="max-w-2xl">
           <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">${escapeHtml(page.tariffHeading)}</h2>
@@ -718,22 +880,41 @@ ${jsonLd}
       </div>
     </section>
 
-    <section class="py-10 sm:py-12 bg-slate-50 border-b border-slate-200">
+    <!-- Signature Full-Bleed Animated Highway NOTE Strip -->
+    <div class="road-note-banner py-4 sm:py-4.5 border-y border-neutral-900" role="note" aria-label="Service tariff notes">
+      <div class="road-center-track" aria-hidden="true">
+        <div class="road-center-line"></div>
+      </div>
+      <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+        <span class="road-sign-note self-start sm:self-center inline-flex items-center justify-center px-3 py-1 rounded text-xs sm:text-sm font-display font-extrabold tracking-wider uppercase shrink-0">
+          NOTE:
+        </span>
+        <div class="road-note-text space-y-1 text-xs lg:text-[13px] text-white font-medium leading-snug">
+          <p><strong class="text-gold-500 font-bold">${escapeHtml(page.roadNote.point1Title)}</strong> ${escapeHtml(page.roadNote.point1Text)}</p>
+          <p><strong class="text-gold-500 font-bold">${escapeHtml(page.roadNote.point2Title)}</strong> ${escapeHtml(page.roadNote.point2Text)}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sleek Black Canvas Highlights & Related Services (Matching "Travel Your Way" Section) -->
+    <section class="py-10 sm:py-14 bg-black text-white border-b border-white/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7 space-y-4">
-          <h2 class="font-display text-2xl font-extrabold text-navy-900 tracking-tight">${escapeHtml(page.highlightsTitle)}</h2>
-          <ul class="space-y-3 text-sm text-ink leading-relaxed">
-            ${page.highlights.map(item => `
-              <li class="flex items-start gap-2.5 bg-white p-3.5 rounded-lg border border-slate-200">
-                <span class="w-2 h-2 rounded-full bg-gold-500 mt-1.5 shrink-0" aria-hidden="true"></span>
-                <span>${escapeHtml(item)}</span>
-              </li>
+          <h2 class="font-display text-2xl font-extrabold text-white tracking-tight">${escapeHtml(page.highlightsTitle)}</h2>
+          <div class="grid sm:grid-cols-2 gap-3.5">
+            ${page.highlights.map((item, i) => `
+              <div class="bg-[#12161F] rounded-md border border-white/15 p-4 space-y-1.5">
+                <div class="text-[11px] font-bold text-gold-500 uppercase tracking-wider">0${i + 1} &middot; Verified Service</div>
+                <h3 class="font-display text-sm sm:text-base font-bold text-white leading-snug">${escapeHtml(item.title)}</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.body)}</p>
+              </div>
             `).join('')}
-          </ul>
+          </div>
         </div>
 
-        <div class="lg:col-span-5 space-y-3">
-          <h2 class="font-display text-xl font-bold text-navy-900">Related Hyderabad Services</h2>
+        <div class="lg:col-span-5 space-y-3.5">
+          <h2 class="font-display text-xl font-bold text-white">Related Hyderabad Services</h2>
+          <p class="text-xs text-slate-400">Browse direct tariff calculators for other Sree Ganesh Travels categories.</p>
           <div class="grid gap-3">
             ${relatedLinksHtml}
           </div>
@@ -743,7 +924,7 @@ ${jsonLd}
 
 ${configuredBookingHtml}
 
-    <section class="py-10 sm:py-12 bg-white border-b border-slate-200">
+    <section class="py-10 sm:py-14 bg-white border-b border-slate-200">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 class="font-display text-2xl font-extrabold text-navy-900 tracking-tight mb-4">Frequently Asked Questions</h2>
         <div id="faq-list" data-ssr="1" class="divide-y divide-slate-200 border-y border-slate-200">${faqHtml}</div>

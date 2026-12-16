@@ -47,7 +47,8 @@ function renderLocalGrid({ hydrate = false } = {}) {
   );
 
   if (hydrate && grid.dataset.ssr === '1' && grid.children.length > 0) return;
-  grid.innerHTML = renderLocalGridHtml(state.localCat, state.localSelectedPkg);
+  const filterIds = grid.dataset.filterIds ? grid.dataset.filterIds.split(',').map(s => s.trim()).filter(Boolean) : null;
+  grid.innerHTML = renderLocalGridHtml(state.localCat, state.localSelectedPkg, filterIds);
 }
 
 function renderOutstationGrid({ hydrate = false } = {}) {
@@ -81,7 +82,8 @@ function renderOutstationGrid({ hydrate = false } = {}) {
   );
 
   if (hydrate && grid.dataset.ssr === '1' && grid.children.length > 0) return;
-  grid.innerHTML = renderOutstationGridHtml(state.outCat, state.outSelectedAc);
+  const filterIds = grid.dataset.filterIds ? grid.dataset.filterIds.split(',').map(s => s.trim()).filter(Boolean) : null;
+  grid.innerHTML = renderOutstationGridHtml(state.outCat, state.outSelectedAc, filterIds);
 }
 
 function renderFleetShowcase({ hydrate = false } = {}) {
