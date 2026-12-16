@@ -53,6 +53,8 @@ function buildSeoHead({ siteUrl, indexing }) {
     lines.push(`  <link rel="canonical" href="${siteUrl}/" />`);
     lines.push(`  <meta property="og:url" content="${siteUrl}/" />`);
     lines.push(`  <meta property="og:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
+    lines.push(`  <meta property="og:image:secure_url" content="${siteUrl}/assets/images/og-share.jpg" />`);
+    lines.push('  <meta property="og:image:type" content="image/jpeg" />');
     lines.push('  <meta property="og:image:alt" content="Sree Ganesh Travels Hyderabad premium car, Innova Crysta and Urbania rentals — Local Rentals, Outstation Trips and Airport Transfers" />');
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
@@ -78,6 +80,11 @@ function buildLegalSeoHead({ siteUrl, indexing }, slug, title, description) {
     lines.push(`  <link rel="canonical" href="${pageUrl}" />`);
     lines.push(`  <meta property="og:url" content="${pageUrl}" />`);
     lines.push(`  <meta property="og:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
+    lines.push(`  <meta property="og:image:secure_url" content="${siteUrl}/assets/images/og-share.jpg" />`);
+    lines.push('  <meta property="og:image:type" content="image/jpeg" />');
+    lines.push('  <meta property="og:image:width" content="1200" />');
+    lines.push('  <meta property="og:image:height" content="630" />');
+    lines.push('  <meta name="twitter:card" content="summary_large_image" />');
   }
   return lines.join('\n');
 }
@@ -312,6 +319,7 @@ function buildHeaders({ indexing }) {
 
 /assets/images/*
   Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: cross-origin
 
 /manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
