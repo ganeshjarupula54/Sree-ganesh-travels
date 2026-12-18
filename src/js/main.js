@@ -19,6 +19,7 @@ import {
   renderOutstationGrid,
   renderFleetShowcase,
   renderPackages,
+  stepPackageDeck,
   renderFaqs,
   setLocalFilter,
   setOutFilter,
@@ -75,85 +76,6 @@ function initApp() {
     });
   }
 
-  // Lazy-activate single responsive hero ambient video after LCP when motion & data preferences permit
-  const heroVideo = document.getElementById('hero-bg-video');
-  const heroToggleBtn = document.getElementById('hero-video-toggle');
-  const heroToggleLabel = document.getElementById('hero-video-toggle-label');
-  if (heroVideo && heroVideo.dataset.videoSrc) {
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    const saveData = Boolean(conn && (conn.saveData || (conn.effectiveType && /^(slow-2g|2g)$/.test(conn.effectiveType))));
-    let userPausedHero = false;
-    let heroInViewport = true;
-
-    const updateHeroToggleUi = () => {
-      if (!heroToggleBtn) return;
-      const isPaused = userPausedHero || heroVideo.paused;
-      heroToggleBtn.setAttribute('aria-pressed', String(isPaused));
-      heroToggleBtn.setAttribute('aria-label', isPaused ? 'Play video' : 'Pause video');
-      if (heroToggleLabel) heroToggleLabel.textContent = isPaused ? 'Play video' : 'Pause video';
-    };
-
-    const syncHeroPlayback = () => {
-      if (!heroVideo.dataset.loaded) return;
-      if (userPausedHero || !heroInViewport || document.visibilityState !== 'visible' || reducedMotion || saveData) {
-        if (!heroVideo.paused) heroVideo.pause();
-      } else if (heroVideo.paused) {
-        heroVideo.play().catch(() => {});
-      }
-      updateHeroToggleUi();
-    };
-
-    if (!reducedMotion && !saveData) {
-      const startHeroVideo = () => {
-        if (heroVideo.dataset.loaded) return;
-        heroVideo.dataset.loaded = '1';
-        heroVideo.src = heroVideo.dataset.videoSrc;
-        heroVideo.addEventListener('canplay', () => {
-          heroVideo.classList.remove('hidden');
-          if (heroToggleBtn) heroToggleBtn.classList.remove('hidden');
-          syncHeroPlayback();
-        }, { once: true });
-        heroVideo.load();
-      };
-
-      const scheduleHeroVideo = () => {
-        setTimeout(() => {
-          if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(startHeroVideo, { timeout: 2200 });
-          } else {
-            startHeroVideo();
-          }
-        }, 900);
-      };
-
-      if (document.readyState === 'complete') {
-        scheduleHeroVideo();
-      } else {
-        window.addEventListener('load', scheduleHeroVideo, { once: true });
-      }
-
-      if (heroToggleBtn) {
-        heroToggleBtn.addEventListener('click', () => {
-          userPausedHero = !userPausedHero;
-          syncHeroPlayback();
-        });
-      }
-
-      const heroSec = document.getElementById('home');
-      if (heroSec && 'IntersectionObserver' in window) {
-        new IntersectionObserver((entries) => {
-          entries.forEach((en) => {
-            heroInViewport = en.isIntersecting;
-            syncHeroPlayback();
-          });
-        }, { threshold: 0.05 }).observe(heroSec);
-      }
-
-      document.addEventListener('visibilitychange', syncHeroPlayback);
-    }
-  }
-
   // Service launchers (Airport, Railway, Corporate)
   document.querySelectorAll('.service-card-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -191,6 +113,7 @@ function initApp() {
     });
   }
 
+  // Fleet showcase category filter buttons
   document.querySelectorAll('.fleet-filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.fleetCat = btn.dataset.fleetCat;
@@ -202,20 +125,6 @@ function initApp() {
           : 'fleet-filter-btn inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 shadow-sm transition-all';
       });
       renderFleetShowcase();
-    });
-  });
-
-  document.querySelectorAll('.pkg-filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.pkgRegion = btn.dataset.pkgRegion;
-      document.querySelectorAll('.pkg-filter-btn').forEach(b => {
-        const active = b.dataset.pkgRegion === state.pkgRegion;
-        b.setAttribute('aria-pressed', String(active));
-        b.className = active
-          ? 'pkg-filter-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-navy-900 text-white transition-colors'
-          : 'pkg-filter-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold bg-white text-navy-900 border border-slate-200 hover:border-navy-900 transition-colors';
-      });
-      renderPackages();
     });
   });
 
@@ -254,6 +163,7 @@ function initApp() {
   }
 
   document.getElementById('bw-trip-type')?.addEventListener('change', () => {
+    state.booking.tourPackage = null;
     syncBookingFields({ preserveDays: true });
   });
 

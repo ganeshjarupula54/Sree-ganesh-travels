@@ -212,9 +212,9 @@ const CARS_POSTER_NOTE = {
 
 const TEMPO_BUS_POSTER_NOTE = {
   point1Title: '(i) Tempo, Urbania & Bus Local (Min. 8 Hrs/80 Km):',
-  point1Text: 'Extra km: 12S ₹30, 16S ₹35, 22S ₹45, 28S ₹50, 40S ₹60, 50S ₹65 (Urbania extra km/hr on enquiry) · Tolls, parking & driver food allowance additional.',
+  point1Text: 'Extra km: 12S ₹30, 16S ₹35, 22S ₹45, 28S ₹50, 40S ₹60, 50S ₹65 (Urbania extra km/hr on enquiry).',
   point2Title: '(ii) Tempo, Urbania & Bus Outstation (Min. 300 Km/Day):',
-  point2Text: 'Non-AC / with AC: 12S ₹28/₹30, 16S ₹33/₹35, 22S ₹43/₹45, 28S ₹45/₹50, 40S ₹55/₹60, 50S ₹60/₹65/km; 12S/15S Urbania ₹40/₹45 (with AC) · Tolls, border tax, parking & driver allowance additional.'
+  point2Text: 'Non-AC / with AC: 12S ₹28/₹30, 16S ₹33/₹35, 22S ₹43/₹45, 28S ₹45/₹50, 40S ₹55/₹60, 50S ₹60/₹65/km; 12S/15S Urbania ₹40/₹45 (with AC) · Tolls, border tax, parking & driver allowance apply additionally for both Local & Outstation.'
 };
 
 const SEO_SERVICE_PAGES = [
@@ -646,6 +646,8 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
   const seoHeadLines = [];
   if (cfg.indexing !== 'production') {
     seoHeadLines.push('  <meta name="robots" content="noindex, nofollow" />');
+  } else {
+    seoHeadLines.push('  <meta name="robots" content="index, follow, max-image-preview:large" />');
   }
   seoHeadLines.push(
     '  <meta property="og:type" content="website" />',
@@ -680,6 +682,15 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
       legalName: 'SRI GANESH TRAVELS SERVICES',
       alternateName: 'SRI GANESH TRAVELS SERVICES',
       url: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/assets/images/icon-512.png`,
+        contentUrl: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/assets/images/icon-512.png`,
+        width: 512,
+        height: 512,
+        caption: 'Sree Ganesh Travels Logo'
+      },
+      image: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/assets/images/og-share.jpg`,
       telephone: ['+91-88974-75573', '+91-96661-43733'],
       email: 'ganeshjarupula54@gmail.com',
       address: {
@@ -752,7 +763,8 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
   <meta name="description" content="${escapeHtml(page.metaDescription)}" />
   <meta name="theme-color" content="#0B1424" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/images/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/images/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/playfair-display-latin-700-normal.woff2" crossorigin />

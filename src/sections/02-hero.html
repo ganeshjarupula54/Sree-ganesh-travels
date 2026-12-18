@@ -1,5 +1,5 @@
-    <!-- 2. Hero Section (Single Responsive 3-Car Hyderabad Video + Optimized WebP Fallback) -->
-    <section id="home" class="relative overflow-hidden bg-navy-900 text-white lg:min-h-[540px] xl:min-h-[580px] lg:flex lg:items-center">
+    <!-- 2. Hero Section (Fixed Single Responsive 3-Car Hyderabad WebP with Smooth Reveal) -->
+    <section id="home" class="relative overflow-hidden bg-navy-900 text-white lg:min-h-[540px] xl:min-h-[580px] lg:flex lg:items-start">
       <!-- Single Responsive Hero Media Container -->
       <div id="hero-media" class="hero-circle-media relative w-full aspect-[16/9] min-h-[240px] max-h-[380px] overflow-hidden bg-navy-900 lg:aspect-auto lg:min-h-0 lg:max-h-none lg:absolute lg:inset-0">
         <img
@@ -13,32 +13,12 @@
           alt="Sree Ganesh Travels white Ford Aspire sedan, Suzuki Ertiga and Toyota Innova Crysta fleet along Hyderabad Durgam Cheruvu Cable Bridge at golden hour"
           class="w-full h-full object-cover object-[50%_62%]"
         />
-        <video
-          id="hero-bg-video"
-          class="hidden absolute inset-0 w-full h-full object-cover object-[50%_62%]"
-          muted
-          loop
-          playsinline
-          preload="none"
-          poster="/assets/images/hero-hyderabad-fleet-1600.webp"
-          data-video-src="/assets/images/hero-hyderabad-fleet.mp4"
-          aria-hidden="true"
-        ></video>
         <div class="hidden lg:block hero-desktop-scrim absolute inset-0"></div>
         <div class="lg:hidden hero-mobile-fade absolute inset-0"></div>
-        <button
-          type="button"
-          id="hero-video-toggle"
-          aria-pressed="false"
-          aria-label="Pause video"
-          class="hidden absolute bottom-3 right-3 lg:bottom-5 lg:right-5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-navy-900/80 hover:bg-navy-900 text-white border border-white/25 text-[11px] font-semibold backdrop-blur-sm transition-colors"
-        >
-          <span id="hero-video-toggle-label">Pause video</span>
-        </button>
       </div>
 
-      <!-- Editorial Overlay (left-aligned on desktop; stacked cleanly below media on mobile) -->
-      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-5 sm:pb-10 lg:py-14">
+      <!-- Editorial Overlay (aligned higher on desktop sky scrim; stacked cleanly below media on mobile) -->
+      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-5 sm:pb-10 lg:pt-8 lg:pb-24 xl:pt-10 xl:pb-28">
         <div class="max-w-lg xl:max-w-xl">
           <div class="hero-anim-1 inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-gold-500 mb-2.5 hero-text-shadow">
             <span class="w-1.5 h-1.5 rounded-full bg-gold-500" aria-hidden="true"></span>
@@ -55,20 +35,11 @@
             Clean vehicles, transparent local and outstation tariffs, and reliable chauffeurs&mdash;from 5-seater sedans to 50-seater charter buses.
           </p>
 
-          <div class="hero-anim-4 flex flex-col sm:flex-row sm:items-center gap-2.5 mt-5">
-            <a href="#booking-section" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm transition-colors shadow-lg">
+          <div class="hero-anim-4 flex items-center mt-5">
+            <a href="#local-rentals" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm transition-colors shadow-lg">
               <span>Book Your Ride</span>
               <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
             </a>
-            <div class="flex items-center gap-4 pt-1 sm:pt-0 sm:pl-2">
-              <a href="#local-rentals" class="inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-gold-500 transition-colors underline underline-offset-4 decoration-gold-500/60 hero-text-shadow">
-                Local Tariffs
-              </a>
-              <span class="text-white/30" aria-hidden="true">|</span>
-              <a href="#outstation-rentals" class="inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:text-gold-500 transition-colors underline underline-offset-4 decoration-gold-500/60 hero-text-shadow">
-                Outstation Rates
-              </a>
-            </div>
           </div>
 
           <p class="hero-anim-5 text-[11px] sm:text-xs text-slate-300 mt-3.5 hero-text-shadow">

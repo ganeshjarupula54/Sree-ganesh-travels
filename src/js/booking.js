@@ -1,4 +1,4 @@
-import { VEHICLES, TRIP_LABELS, state } from './data.js';
+import { VEHICLES, PACKAGES_DATA, TRIP_LABELS, state } from './data.js';
 import {
   LIMITS, fmtINR, getVehicle, parseStrictNonNegativeInt, parseStrictPositiveInt,
   getOutstationRateInfo, calculateFare, getNowInIST, parseCalendarDate,
@@ -132,10 +132,10 @@ function scheduleFareEvent(payload, liveMessage) {
        REFINED LOCAL & OUTSTATION RENTAL VEHICLE CARDS
        ========================================================================= */
 
-    function setAdvancedOpen() {
-      state.booking.advancedOpen = true;
+    function setAdvancedOpen(open = true) {
+      state.booking.advancedOpen = Boolean(open);
       const panel = document.getElementById('bw-advanced-panel');
-      if (panel) panel.classList.remove('hidden');
+      if (panel && state.booking.advancedOpen) panel.classList.remove('hidden');
     }
 
     function setReviewMode(open) {
@@ -175,6 +175,48 @@ function scheduleFareEvent(payload, liveMessage) {
       }
     }
 
+    function syncTourPackageForVehicleAndDays() {
+      const tour = state.booking.tourPackage;
+      if (!tour) return;
+      const v = getVehicle(document.getElementById('bw-vehicle')?.value);
+      if (!v) return;
+      if (tour.kind === 'fixed') {
+        const pkg = PACKAGES_DATA.find(p => p.id === tour.pkgId);
+        if (!pkg) return;
+        let trip = pkg.trips.find(t => t.id === tour.tripId) || pkg.trips[0];
+        const daysVal = document.getElementById('bw-days')?.value;
+        let overMultiDay = false;
+        if (pkg.id === 'srisailam' && daysVal) {
+          const nDays = Number(daysVal);
+          if (nDays === 1 && pkg.trips[0]) trip = pkg.trips[0];
+          else if (nDays === 2 && pkg.trips[1]) trip = pkg.trips[1];
+          else if (nDays > 2) overMultiDay = true;
+        }
+        tour.tripId = trip.id;
+        tour.tripLabel = overMultiDay ? `${daysVal} Days Outstation Return` : trip.label;
+        tour.days = Number(daysVal || trip.days || 1);
+        const rate = !overMultiDay ? trip.rates.find(r => r.vehicleId === v.id) : null;
+        tour.vehicleId = v.id;
+        tour.vehicleName = rate ? rate.vehicle : v.name;
+        tour.seats = rate ? rate.seats : v.seatingLabel;
+        if (rate) {
+          tour.price = rate.price;
+          tour.customGroup = false;
+          tour.note = pkg.note;
+        } else {
+          tour.price = null;
+          tour.customGroup = true;
+          tour.note = 'Route-based custom quotation confirmed directly by Sree Ganesh Travels.';
+        }
+      } else if (tour.kind === 'outstation11') {
+        const daysVal = document.getElementById('bw-days')?.value;
+        tour.vehicleId = v.id;
+        tour.vehicleName = v.name;
+        tour.seats = v.seatingLabel;
+        if (daysVal) tour.days = Number(daysVal);
+      }
+    }
+
     function updateSelectedVehicleBar() {
       const bar = document.getElementById('bw-selected-vehicle-bar');
       const picker = document.getElementById('bw-vehicle-picker');
@@ -188,8 +230,12 @@ function scheduleFareEvent(payload, liveMessage) {
         const tripType = document.getElementById('bw-trip-type').value;
         document.getElementById('bw-sel-bar-name').textContent = v.name;
         let meta = `${v.seatingLabel} · ${TRIP_LABELS[tripType]}`;
-        let reviewFareTotal = null;
-      if (tripType === 'local') {
+        const tour = state.booking.tourPackage;
+        if (tour && tour.vehicleId === v.id) {
+          meta = (!tour.customGroup && typeof tour.price === 'number')
+            ? `${v.seatingLabel} · ${tour.name} (${fmtINR(tour.price)})`
+            : `${v.seatingLabel} · ${tour.name} (Custom Quote)`;
+        } else if (tripType === 'local') {
           const pkgId = document.getElementById('bw-local-pkg').value;
           const pkg = v.localPackages.find(p => p.id === pkgId) || v.localPackages[0];
           meta = `${v.seatingLabel} · ${pkg.label} (${fmtINR(pkg.price)})`;
@@ -213,6 +259,7 @@ function scheduleFareEvent(payload, liveMessage) {
       const stickyLabel = document.getElementById('mob-sticky-label');
       const stickyTotal = document.getElementById('mob-sticky-total');
 
+      syncTourPackageForVehicleAndDays();
       updateSelectedVehicleBar();
 
       const asideEl = document.getElementById('trip-summary-aside');
@@ -239,18 +286,22 @@ function scheduleFareEvent(payload, liveMessage) {
       if (emptyEl) emptyEl.classList.add('hidden');
       if (popEl) popEl.classList.remove('hidden');
 
+      const tour = state.booking.tourPackage;
       const imgEl = document.getElementById('bw-summary-img');
       if (imgEl) {
-        const acVal = tripType === 'outstation' && v.outstationMode === 'dual'
-          ? (document.getElementById('bw-ac')?.value || 'ac')
-          : 'ac';
-        imgEl.src = tripType === 'outstation'
-          ? ((acVal === 'non_ac' && v.outNonAcImage) ? v.outNonAcImage : (v.outImage || v.image))
-          : v.image;
-        imgEl.alt = v.alt;
+        if (tour && tour.image) {
+          imgEl.src = tour.image;
+          imgEl.alt = tour.alt || tour.name;
+        } else {
+          const acVal = tripType === 'outstation' && v.outstationMode === 'dual'
+            ? (document.getElementById('bw-ac')?.value || 'ac')
+            : 'ac';
+          imgEl.src = tripType === 'outstation'
+            ? ((acVal === 'non_ac' && v.outNonAcImage) ? v.outNonAcImage : (v.outImage || v.image))
+            : v.image;
+          imgEl.alt = v.alt;
+        }
       }
-      document.getElementById('bw-summary-vehicle').textContent = v.name;
-      document.getElementById('bw-summary-subtitle').textContent = `${v.seatingLabel} · ${TRIP_LABELS[tripType]}`;
 
       const listEl = document.getElementById('bw-summary-breakdown');
       const labelEl = document.getElementById('bw-summary-label');
@@ -258,7 +309,57 @@ function scheduleFareEvent(payload, liveMessage) {
       const exclEl = document.getElementById('bw-summary-exclusions');
       listEl.textContent = '';
 
-      let reviewFareTotal = null;
+      if (tour) {
+        document.getElementById('bw-summary-vehicle').textContent = `${tour.name} Package`;
+        document.getElementById('bw-summary-subtitle').textContent = tour.kind === 'fixed'
+          ? `${tour.tripLabel} · ${v.name} (${v.seatingLabel})`
+          : `${tour.stateName} · ${v.name} (${v.seatingLabel})`;
+
+        renderSummaryRow(listEl, 'Destination', tour.name, false);
+        if (tour.kind === 'fixed') {
+          renderSummaryRow(listEl, 'Package Option', tour.tripLabel, false);
+          renderSummaryRow(listEl, 'Selected Vehicle', `${v.name} (${v.seatingLabel})`, false);
+          if (tour.itinerary) {
+            renderSummaryRow(listEl, 'Sightseeing', `${tour.itinerary.length} iconic spots covered`, false);
+          }
+        } else {
+          renderSummaryRow(listEl, 'Region / State', tour.stateName, false);
+          renderSummaryRow(listEl, 'Selected Vehicle', `${v.name} (${v.seatingLabel})`, false);
+          renderSummaryRow(listEl, 'Planned Days', `${tour.days} day${tour.days > 1 ? 's' : ''}`, false);
+        }
+
+        if (!tour.customGroup && typeof tour.price === 'number') {
+          labelEl.textContent = 'Package Base Fare';
+          totalEl.textContent = fmtINR(tour.price);
+          if (mobLabel) mobLabel.textContent = 'Package Base Fare';
+          if (mobTotal) mobTotal.textContent = fmtINR(tour.price);
+          if (stickyLabel) stickyLabel.textContent = `${tour.name} · ${v.name}`;
+          if (stickyTotal) stickyTotal.textContent = fmtINR(tour.price);
+          exclEl.textContent = tour.note || 'Tolls, parking & driver allowance are additional.';
+          scheduleFareEvent({
+            trip_type: tripType,
+            vehicle_id: v.id,
+            package_id: tour.pkgId,
+            estimated_fare_inr: tour.price,
+            currency: 'INR'
+          }, `${tour.name}, ${v.name}: package base fare ${fmtINR(tour.price)}.`);
+        } else {
+          cancelFareTimer();
+          announceFareUpdate('');
+          labelEl.textContent = 'Estimated Fare';
+          totalEl.textContent = 'Custom Quote';
+          if (mobLabel) mobLabel.textContent = 'Estimated Fare';
+          if (mobTotal) mobTotal.textContent = 'Custom Quote';
+          if (stickyLabel) stickyLabel.textContent = `${tour.name} · ${v.name}`;
+          if (stickyTotal) stickyTotal.textContent = 'Custom Quote';
+          exclEl.textContent = tour.note || 'Route-based custom quotation confirmed directly by Sree Ganesh Travels.';
+        }
+        return;
+      }
+
+      document.getElementById('bw-summary-vehicle').textContent = v.name;
+      document.getElementById('bw-summary-subtitle').textContent = `${v.seatingLabel} · ${TRIP_LABELS[tripType]}`;
+
       if (tripType === 'local') {
         const kmOk = v.extraKm === null || parseStrictNonNegativeInt(document.getElementById('bw-extra-km').value, true, LIMITS.MAX_EXTRA_KM).valid;
         const hrOk = v.extraHr === null || parseStrictNonNegativeInt(document.getElementById('bw-extra-hr').value, true, LIMITS.MAX_EXTRA_HR).valid;
@@ -507,14 +608,15 @@ function scheduleFareEvent(payload, liveMessage) {
       const outDistWrap = document.getElementById('bw-out-dist-wrap');
       const capNote = document.getElementById('bw-capacity-note');
 
-      const showLocalPkg = Boolean(isLocal && v);
-      const showAc = Boolean(isOut && v && v.outstationMode === 'dual');
+      const isTourMode = Boolean(state.booking.tourPackage);
+      const showLocalPkg = Boolean(isLocal && v && !isTourMode);
+      const showAc = Boolean(isOut && v && v.outstationMode === 'dual' && !isTourMode);
       localPkgWrap.classList.toggle('hidden', !showLocalPkg);
       acWrap.classList.toggle('hidden', !showAc);
       tariffControls.classList.toggle('hidden', !showLocalPkg && !showAc);
 
-      localExtrasWrap.classList.toggle('hidden', !isLocal);
-      outDistWrap.classList.toggle('hidden', !isOut);
+      localExtrasWrap.classList.toggle('hidden', !isLocal || isTourMode);
+      outDistWrap.classList.toggle('hidden', !isOut || isTourMode);
 
       if (!isLocal) {
         setFieldError('bw-extra-km', '');
@@ -635,11 +737,15 @@ function scheduleFareEvent(payload, liveMessage) {
         setFieldError('bw-date', '');
       }
 
-      if (!timeStr || !/^\d{2}:\d{2}$/.test(timeStr)) {
-        anyErr = setFieldError('bw-time', 'Please select a departure time.') || anyErr;
+      const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeStr || '');
+      const timeHh = timeMatch ? Number(timeMatch[1]) : -1;
+      const timeMm = timeMatch ? Number(timeMatch[2]) : -1;
+      const timeValid = Boolean(timeMatch && timeHh >= 0 && timeHh <= 23 && timeMm >= 0 && timeMm <= 59);
+
+      if (!timeValid) {
+        anyErr = setFieldError('bw-time', timeStr ? 'Enter a valid departure time (00:00–23:59).' : 'Please select a departure time.') || anyErr;
       } else if (dateStr === istNow.dateIso) {
-        const [hh, mm] = timeStr.split(':').map(Number);
-        if ((hh * 60 + mm) < istNow.timeMinutes) {
+        if ((timeHh * 60 + timeMm) < istNow.timeMinutes) {
           anyErr = setFieldError('bw-time', 'Departure time for today has already passed (IST).') || anyErr;
         } else {
           setFieldError('bw-time', '');
@@ -760,7 +866,8 @@ function scheduleFareEvent(payload, liveMessage) {
 
     function buildReviewAndWhatsApp() {
       const tripType = document.getElementById('bw-trip-type').value;
-      const v = getVehicle(document.getElementById('bw-vehicle').value) || VEHICLES[0];
+      const v = getVehicle(document.getElementById('bw-vehicle').value);
+      if (!v) return;
       const pax = document.getElementById('bw-passengers').value.trim();
       const pickup = document.getElementById('bw-pickup').value.trim().slice(0, LIMITS.MAX_TEXT_LOCATION);
       const destRaw = document.getElementById('bw-destination').value.trim().slice(0, LIMITS.MAX_TEXT_LOCATION);
@@ -811,7 +918,35 @@ function scheduleFareEvent(payload, liveMessage) {
       }
 
       let reviewFareTotal = null;
-      if (tripType === 'local') {
+      const tour = state.booking.tourPackage;
+      if (tour) {
+        appendReviewItem(reviewGrid, 'Selected Tour Package', tour.name, false, false);
+        appendReviewItem(reviewGrid, tour.kind === 'fixed' ? 'Package Option' : 'Destination Region', tour.kind === 'fixed' ? tour.tripLabel : tour.stateName, false, false);
+        if (tripType === 'outstation') {
+          const way = document.getElementById('bw-way').value;
+          const retDate = document.getElementById('bw-return-date').value;
+          const daysVal = document.getElementById('bw-days').value;
+          appendReviewItem(reviewGrid, 'Trip Preference', way === 'Round Trip' ? `${way} (Return: ${retDate})` : way, false, false);
+          msgLines.push(`Trip Preference: ${way}`);
+          if (way === 'Round Trip' && retDate) msgLines.push(`Return Date: ${retDate}`);
+          msgLines.push(`Travel Days: ${daysVal}`);
+        }
+        if (!tour.customGroup && typeof tour.price === 'number') {
+          appendReviewItem(reviewGrid, 'Package Base Fare', fmtINR(tour.price), false, true);
+          reviewFareTotal = tour.price;
+          appendReviewItem(reviewGrid, 'Applicable Exclusions', tour.note || 'Tolls, parking & driver allowance are additional.', true, false);
+          msgLines.push('', 'Tour Package Summary');
+          msgLines.push(`Tour Package: ${tour.name}`);
+          msgLines.push(`Package Option: ${tour.tripLabel}`);
+          msgLines.push(`Package Base Fare: ${fmtINR(tour.price)}`);
+          msgLines.push(`Exclusions: ${tour.note || 'Tolls, parking & driver allowance are additional.'}`);
+        } else {
+          appendReviewItem(reviewGrid, 'Package Fare', 'Custom Quote on Confirmation', false, true);
+          msgLines.push('', 'Tour Package Summary');
+          msgLines.push(`Tour Package: ${tour.name}${tour.stateName ? ' (' + tour.stateName + ')' : ''}`);
+          msgLines.push('Package Fare: Please share best package quote');
+        }
+      } else if (tripType === 'local') {
         const fare = calculateFare({
           tripType: 'local',
           vehicleId: v.id,
@@ -904,9 +1039,10 @@ function scheduleFareEvent(payload, liveMessage) {
     }
 
     function syncAndOpenBooking(opts) {
-      const { tripType, vehicleId, localPkgId, extraKm, extraHr, acPref, destination, pickup, days, estDist, way, needGst } = opts || {};
+      const { tripType, vehicleId, localPkgId, extraKm, extraHr, acPref, destination, pickup, days, estDist, way, needGst, tourPackage } = opts || {};
 
       setReviewMode(false);
+      state.booking.tourPackage = tourPackage ? { ...tourPackage } : null;
       if (tripType) document.getElementById('bw-trip-type').value = tripType;
 
       document.getElementById('bw-category').value = 'all';
@@ -959,15 +1095,17 @@ function scheduleFareEvent(payload, liveMessage) {
     function resetBookingForm() {
       cancelFareTimer();
       announceFareUpdate('');
+      state.booking.tourPackage = null;
       const sec = document.getElementById('booking-section');
       const defaultTrip = (sec && sec.dataset.defaultTrip) || 'local';
       const defaultCat = (sec && sec.dataset.defaultCat) || 'all';
       const defaultVehicle = (sec && sec.dataset.defaultVehicle) || '';
+      const defaultLocalPkg = (sec && sec.dataset.defaultLocalPkg) || '';
 
       const errIds = [
         'bw-category', 'bw-vehicle', 'bw-passengers', 'bw-pickup', 'bw-destination',
         'bw-date', 'bw-time', 'bw-return-date', 'bw-days', 'bw-est-distance',
-        'bw-extra-km', 'bw-extra-hr', 'bw-flight', 'bw-train', 'bw-notes', 'bw-name', 'bw-phone'
+        'bw-extra-km', 'bw-extra-hr', 'bw-flight', 'bw-train', 'bw-requirements', 'bw-name', 'bw-phone'
       ];
       errIds.forEach(id => setFieldError(id, ''));
 
@@ -988,7 +1126,7 @@ function scheduleFareEvent(payload, liveMessage) {
       setVal('bw-extra-hr', '0');
       setVal('bw-flight', '');
       setVal('bw-train', '');
-      setVal('bw-notes', '');
+      setVal('bw-requirements', '');
       setVal('bw-name', '');
       setVal('bw-phone', '');
 
@@ -1015,6 +1153,13 @@ function scheduleFareEvent(payload, liveMessage) {
       setAdvancedOpen(false);
       setReviewMode(false);
       syncBookingFields({ preserveDays: true });
+      if (defaultTrip === 'local' && defaultVehicle && defaultLocalPkg) {
+        const pkgEl = document.getElementById('bw-local-pkg');
+        if (pkgEl && Array.from(pkgEl.options).some(o => o.value === defaultLocalPkg)) {
+          pkgEl.value = defaultLocalPkg;
+          updateLiveSummary();
+        }
+      }
       showToast('Booking form reset.');
     }
 

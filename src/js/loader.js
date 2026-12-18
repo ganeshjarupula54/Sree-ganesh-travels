@@ -1,7 +1,7 @@
 import { state } from './data.js';
 import { trackEvent } from './analytics.js';
 
-const LOTTIE_SCRIPT = 'assets/js/{{LOTTIE_JS_FILE}}';
+const LOTTIE_SCRIPT = '/assets/js/{{LOTTIE_JS_FILE}}';
 let lottieLoadPromise = null;
 
 function ensureRoadLottie() {
@@ -297,9 +297,10 @@ function initLoaderAndTabs() {
       if (shouldScroll) document.getElementById('local-rentals')?.scrollIntoView({ behavior: 'auto' });
       return;
     }
-    const target = clean.startsWith('#') ? document.querySelector(clean) : null;
+    const targetId = clean.startsWith('#') ? clean.slice(1) : '';
+    const target = targetId && /^[a-zA-Z0-9_-]+$/.test(targetId) ? document.getElementById(targetId) : null;
     if (target) {
-      syncNavbarActive(clean.slice(1));
+      syncNavbarActive(targetId);
       if (shouldScroll) target.scrollIntoView({ behavior: 'auto' });
     }
   };

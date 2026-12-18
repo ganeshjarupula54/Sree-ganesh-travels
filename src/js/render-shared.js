@@ -1,4 +1,4 @@
-import { VEHICLES, PACKAGES_DATA, FAQ_DATA } from './data.js';
+import { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA, FAQ_DATA } from './data.js';
 import { fmtINR, calculateFare } from './pricing.js';
 
 const ARROW_RIGHT_GOLD = '<svg class="w-3.5 h-3.5 text-gold-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
@@ -135,7 +135,9 @@ function renderOutstationGridHtml(outCat = 'all', outSelectedAc = {}, vehicleIds
 
 function renderFleetGridHtml(fleetCat = 'all') {
   const items = fleetCat === 'all' ? VEHICLES : VEHICLES.filter(v => v.category === fleetCat);
-  return items.map(v => `
+  return items.map(v => {
+    const showRightSeat = v.category === 'cars' && !/\bseater\b/i.test(v.name);
+    return `
     <article class="group bg-white rounded-md border border-slate-200/80 overflow-hidden flex flex-col">
       <div class="aspect-[16/10] bg-slate-100 overflow-hidden">
         <img src="${escapeHtml(v.fleetImage || v.image)}" alt="${escapeHtml(v.alt)}" width="720" height="450" loading="lazy" decoding="async" class="w-full h-full object-cover img-zoom" />
@@ -144,7 +146,7 @@ function renderFleetGridHtml(fleetCat = 'all') {
         <div>
           <div class="flex items-baseline justify-between gap-2">
             <h3 class="font-display text-sm sm:text-base font-bold text-navy-900">${escapeHtml(v.name)}</h3>
-            <span class="text-[11px] font-semibold text-gold-600 shrink-0">${escapeHtml(v.seatingLabel)}</span>
+            ${showRightSeat ? `<span class="text-[11px] font-semibold text-gold-600 shrink-0">${escapeHtml(v.seatingLabel)}</span>` : ''}
           </div>
           <p class="text-xs text-muted mt-1 leading-snug">${escapeHtml(v.useCase)}</p>
         </div>
@@ -154,32 +156,138 @@ function renderFleetGridHtml(fleetCat = 'all') {
         </div>
       </div>
     </article>
-  `).join('');
+  `;
+  }).join('');
 }
 
-function renderPackagesGridHtml(pkgRegion = 'all') {
-  const items = pkgRegion === 'all' ? PACKAGES_DATA : PACKAGES_DATA.filter(p => p.region === pkgRegion);
-  return items.map(p => `
-    <article class="group flex flex-col bg-white rounded-md border border-slate-200/80 overflow-hidden p-2.5">
-      <div class="relative aspect-[4/3] rounded overflow-hidden bg-slate-200">
-        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" width="720" height="540" loading="lazy" decoding="async" class="w-full h-full object-cover img-zoom" />
-        <div class="tour-scrim absolute inset-0"></div>
-        <div class="absolute inset-x-0 bottom-0 p-3 text-white">
-          <div class="text-[10px] font-semibold tracking-wide text-gold-500">${escapeHtml(p.region)}</div>
-          <h3 class="font-display text-base font-bold leading-tight">${escapeHtml(p.name)}</h3>
+function getCircularOrbitPos(idx, activeIdx, len) {
+  let diff = ((idx - activeIdx) % len + len) % len;
+  if (diff > len / 2) diff -= len;
+  return diff;
+}
+
+function renderPackagesTabsHtml(activeIndex = 0) {
+  const len = PACKAGES_DATA.length || 1;
+  const safeActive = ((Number(activeIndex) % len) + len) % len;
+  return PACKAGES_DATA.map((p, i) => {
+    const on = i === safeActive;
+    return `
+      <button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}" tabindex="${on ? '0' : '-1'}" data-pkg-tab-idx="${i}" class="pkg-tab ${on ? 'is-active' : ''}">
+        <span>${escapeHtml(p.name)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderPackageDetailsHtml(pkg = PACKAGES_DATA[0], selectedTripId = null, selectedVehicleId = null) {
+  if (!pkg) return '';
+  const trip = pkg.trips.find(t => t.id === selectedTripId) || pkg.trips[0];
+  const activeRate = trip.rates.find(r => r.vehicleId === selectedVehicleId) || trip.rates[0];
+  const isSplit = pkg.trips.length > 1;
+
+  const tripsHtml = isSplit
+    ? `<div class="grid grid-cols-2 gap-2.5">${pkg.trips.map(t => `
+        <div class="rounded-lg border border-slate-200 bg-slate-50/75 p-2.5 sm:p-3 space-y-2">
+          <div class="text-[11px] sm:text-xs font-extrabold text-navy-900 uppercase tracking-wide pb-1.5 border-b border-slate-200">${escapeHtml(t.label)}</div>
+          <div class="space-y-1.5">
+            ${t.rates.map(r => {
+              const on = trip.id === t.id && activeRate.vehicleId === r.vehicleId;
+              return `<button type="button" data-pkg-rate-trip="${escapeHtml(t.id)}" data-pkg-rate-vehicle="${escapeHtml(r.vehicleId)}" class="w-full flex items-center justify-between px-2.5 py-2 rounded-md border text-left transition-colors ${on ? 'bg-navy-900 text-white border-navy-900 shadow-sm' : 'bg-white text-navy-900 border-slate-200 hover:border-navy-900'}">
+                <div class="min-w-0 pr-1">
+                  <div class="text-xs font-bold leading-tight truncate">${escapeHtml(r.vehicle)}</div>
+                  <div class="text-[10px] ${on ? 'text-slate-300' : 'text-muted'}">${escapeHtml(r.seats)}</div>
+                </div>
+                <div class="font-display text-xs sm:text-sm font-extrabold tabular-nums shrink-0 ${on ? 'text-gold-400' : 'text-navy-900'}">₹${escapeHtml(r.price.toLocaleString('en-IN'))}/-</div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('')}</div>`
+    : `<div class="space-y-2">${pkg.itinerary ? `
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-navy-900 mb-1.5">7 Sightseeing Places Covered</div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] sm:text-xs text-slate-700">
+            ${pkg.itinerary.map(spot => `<div>${escapeHtml(spot)}</div>`).join('')}
+          </div>
+        </div>
+      ` : `<div class="text-xs font-bold uppercase tracking-wider text-muted">${escapeHtml(trip.label)}</div>`}
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        ${trip.rates.map(r => {
+          const on = activeRate.vehicleId === r.vehicleId;
+          return `<button type="button" data-pkg-rate-trip="${escapeHtml(trip.id)}" data-pkg-rate-vehicle="${escapeHtml(r.vehicleId)}" class="flex sm:flex-col items-center sm:items-start justify-between gap-1 px-3 py-2.5 rounded-lg border text-left transition-colors ${on ? 'bg-navy-900 text-white border-navy-900 shadow-sm' : 'bg-white text-navy-900 border-slate-200 hover:border-navy-900'}">
+            <div>
+              <div class="text-xs font-bold leading-tight">${escapeHtml(r.vehicle)}</div>
+              <div class="text-[10px] ${on ? 'text-slate-300' : 'text-muted'}">${escapeHtml(r.seats)}</div>
+            </div>
+            <div class="font-display text-sm sm:text-base font-extrabold tabular-nums ${on ? 'text-gold-400' : 'text-navy-900'}">₹${escapeHtml(r.price.toLocaleString('en-IN'))}/-</div>
+          </button>`;
+        }).join('')}
+      </div></div>`;
+
+  return `
+    <div class="pkg-detail-panel bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-gold-600 mb-0.5">${escapeHtml(pkg.region)}</span>
+          <h3 class="font-display text-xl sm:text-2xl font-extrabold text-navy-900 leading-tight">${escapeHtml(pkg.name)}</h3>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">${escapeHtml(pkg.desc)}</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-muted">${escapeHtml(activeRate.vehicle)}</div>
+          <div class="font-display text-lg sm:text-xl font-extrabold text-navy-900 tabular-nums">₹${escapeHtml(activeRate.price.toLocaleString('en-IN'))}/-</div>
         </div>
       </div>
-      <div class="pt-2.5 flex-1 flex flex-col justify-between gap-2">
-        <p class="text-xs text-muted leading-snug">${escapeHtml(p.desc)}</p>
-        <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80">
-          <span class="text-[11px] font-medium text-muted">Custom quote</span>
-          <button type="button" data-pkg-id="${escapeHtml(p.id)}" class="pkg-enq-btn inline-flex items-center gap-1 text-xs font-bold text-navy-900 hover:text-gold-600 transition-colors">
-            Plan Trip ${ARROW_RIGHT_CURRENT}
+
+      ${tripsHtml}
+
+      <div class="pt-3 border-t border-slate-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <span>${escapeHtml(pkg.note)}</span>
+          <button type="button" id="pkg-left-group-btn" data-pkg-group-id="${escapeHtml(pkg.id)}" class="font-semibold text-navy-900 underline decoration-gold-500 underline-offset-2 hover:text-gold-600 transition-colors">
+            ${escapeHtml(pkg.footerHint)}
           </button>
         </div>
+        <button type="button" id="pkg-left-book-btn" data-pkg-id="${escapeHtml(pkg.id)}" data-pkg-trip="${escapeHtml(trip.id)}" data-pkg-vehicle="${escapeHtml(activeRate.vehicleId)}" class="pkg-enq-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs sm:text-sm transition-colors">
+          <span>Book ${escapeHtml(pkg.name)} &mdash; ${escapeHtml(activeRate.vehicle)} (₹${escapeHtml(activeRate.price.toLocaleString('en-IN'))}/-)</span>
+          ${ARROW_RIGHT_GOLD}
+        </button>
       </div>
-    </article>
-  `).join('');
+    </div>
+  `;
+}
+
+function renderPackagesGridHtml(_regionOrIdx = 0, activeIndex = 0) {
+  const idxVal = typeof _regionOrIdx === 'number' ? _regionOrIdx : activeIndex;
+  const items = PACKAGES_DATA;
+  const len = items.length || 1;
+  const safeActive = ((Number(idxVal) % len) + len) % len;
+  return '<div class="pkg-deck-orbit-ring" aria-hidden="true"></div>' + items.map((p, idx) => {
+    const orbit = getCircularOrbitPos(idx, safeActive, len);
+    return `
+      <article class="pkg-deck-card" data-orbit="${orbit}" data-pkg-idx="${idx}" data-pkg-id="${escapeHtml(p.id)}" aria-hidden="${orbit === 0 ? 'false' : 'true'}">
+        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" width="560" height="360" loading="eager" fetchpriority="low" decoding="async" />
+        <div class="pkg-deck-scrim"></div>
+        <div class="pkg-deck-bottom">
+          <h3 class="font-display text-base sm:text-xl font-extrabold tracking-tight leading-tight text-white">${escapeHtml(p.name)}</h3>
+          <p class="pkg-deck-desc text-xs mt-1 line-clamp-2 leading-snug text-slate-200">${escapeHtml(p.subtitle || p.desc)}</p>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderOutstationToursStripHtml() {
+  const renderCard = (item, isDup = false) => `
+    <button type="button" data-out11-id="${escapeHtml(item.id)}"${isDup ? ' tabindex="-1" aria-hidden="true"' : ''} class="pkg-out11-card group">
+      <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.alt)}" width="560" height="360" loading="eager" fetchpriority="low" decoding="async" />
+      <div class="pkg-out11-scrim"></div>
+      <div class="absolute inset-x-0 bottom-0 p-2.5 z-[2]">
+        <div class="font-display text-xs sm:text-sm font-bold text-white leading-tight drop-shadow-sm">${escapeHtml(item.name)}</div>
+        <div class="pkg-out11-state text-[10px] font-medium text-slate-300 mt-0.5">${escapeHtml(item.state)}</div>
+      </div>
+    </button>
+  `;
+  return OUTSTATION_TOURS_DATA.map(d => renderCard(d, false)).join('') + OUTSTATION_TOURS_DATA.map(d => renderCard(d, true)).join('');
 }
 
 function renderFaqsHtml(openFaqIndex = null, items = FAQ_DATA) {
@@ -206,6 +314,9 @@ export {
   renderLocalGridHtml,
   renderOutstationGridHtml,
   renderFleetGridHtml,
+  renderPackagesTabsHtml,
+  renderPackageDetailsHtml,
   renderPackagesGridHtml,
+  renderOutstationToursStripHtml,
   renderFaqsHtml
 };

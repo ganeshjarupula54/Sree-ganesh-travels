@@ -245,10 +245,35 @@
         name: 'Srisailam',
         region: 'Pilgrimage',
         tripType: 'outstation',
-        defaultDays: '2',
+        defaultDays: '1',
+        subtitle: 'Mallikarjuna Jyotirlinga & Nallamala Hills',
         desc: 'Mallikarjuna Jyotirlinga temple, Nallamala forest hills and Krishna reservoir.',
         image: '/assets/images/tour-srisailam.webp',
-        alt: 'Srisailam Nallamala hills, Krishna river reservoir dam and temple gopuram'
+        alt: 'Srisailam Nallamala hills, Krishna river reservoir dam and temple gopuram',
+        note: 'Tolls, parking & driver allowance are additional.',
+        footerHint: 'Tempo / Urbania / Bus? Custom quote',
+        trips: [
+          {
+            id: 'one-day',
+            label: 'One Day Return Trip',
+            days: 1,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 7500 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 10000 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 14500 }
+            ]
+          },
+          {
+            id: 'two-day',
+            label: 'Two Days Return Trip',
+            days: 2,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 9000 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 12000 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 18000 }
+            ]
+          }
+        ]
       },
       {
         id: 'yadagirigutta',
@@ -256,9 +281,24 @@
         region: 'Pilgrimage',
         tripType: 'outstation',
         defaultDays: '1',
+        subtitle: 'Sri Lakshmi Narasimha Swamy Temple',
         desc: 'Hilltop Sri Lakshmi Narasimha Swamy temple and sculpted stone prakaram corridors.',
         image: '/assets/images/tour-yadagirigutta.webp',
-        alt: 'Hilltop Yadagirigutta temple gopurams and stone courtyard in morning light'
+        alt: 'Hilltop Yadagirigutta temple gopurams and stone courtyard in morning light',
+        note: 'Tolls, parking & driver allowance are additional.',
+        footerHint: 'Tempo / Urbania / Bus? Custom quote',
+        trips: [
+          {
+            id: 'return',
+            label: 'Return Trip Package',
+            days: 1,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 4200 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 5400 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 7500 }
+            ]
+          }
+        ]
       },
       {
         id: 'hyderabad-city-tour',
@@ -266,9 +306,33 @@
         region: 'City & Attractions',
         tripType: 'local',
         defaultDays: '1',
-        desc: 'Charminar, Golconda Fort, Hussain Sagar, Birla Mandir and city landmarks.',
+        subtitle: '7 Iconic Monuments & Landmarks',
+        desc: 'Golconda Fort, Chowmahalla Palace, Charminar, Salar Jung Museum, Birla Temple, Lumbini Park & Secretariat.',
         image: '/assets/images/tour-hyderabad-city.webp',
-        alt: 'Charminar monument and heritage arches in Hyderabad at golden hour'
+        alt: 'Charminar monument and heritage arches in Hyderabad at golden hour',
+        itinerary: [
+          '1. Golconda Fort',
+          '2. Chowmahalla Palace',
+          '3. Charminar',
+          '4. Salar Jung Museum',
+          '5. Birla Temple',
+          '6. Lumbini Park',
+          '7. Secretariat'
+        ],
+        note: 'Tolls, parking & driver allowance are additional.',
+        footerHint: 'Tempo / Urbania / Bus? Custom quote',
+        trips: [
+          {
+            id: 'city-tour',
+            label: '7 Sightseeing Places Covered',
+            days: 1,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 3000 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 3500 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 6000 }
+            ]
+          }
+        ]
       },
       {
         id: 'ramoji-film-city',
@@ -276,9 +340,24 @@
         region: 'City & Attractions',
         tripType: 'local',
         defaultDays: '1',
+        subtitle: 'Full-Day Film Studio & Family Park',
         desc: 'Full-day film studio tour, ornate gardens, live shows and family sets.',
         image: '/assets/images/tour-ramoji-film-city.webp',
-        alt: 'Grand film studio colonnade entrance and landscaped gardens inspired by Ramoji Film City'
+        alt: 'Grand film studio colonnade entrance and landscaped gardens inspired by Ramoji Film City',
+        note: 'Tolls, parking & driver allowance are additional.',
+        footerHint: 'Tempo / Urbania / Bus? Custom quote',
+        trips: [
+          {
+            id: 'day-trip',
+            label: 'Full Day Return Package',
+            days: 1,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 3800 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 4500 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 6500 }
+            ]
+          }
+        ]
       },
       {
         id: 'wonderla',
@@ -286,10 +365,39 @@
         region: 'City & Attractions',
         tripType: 'local',
         defaultDays: '1',
+        subtitle: 'Amusement & Water Park',
         desc: 'Thrilling roller coasters, wave pools and water slides for family fun days.',
         image: '/assets/images/tour-wonderla.webp',
-        alt: 'Roller coaster loops and colorful water slides at Wonderla Hyderabad'
+        alt: 'Roller coaster loops and colorful water slides at Wonderla Hyderabad',
+        note: 'Tolls, parking & driver allowance are additional.',
+        footerHint: 'Tempo / Urbania / Bus? Custom quote',
+        trips: [
+          {
+            id: 'day-trip',
+            label: 'Return Trip Package',
+            days: 1,
+            rates: [
+              { vehicleId: 'sedan', vehicle: 'Sedan', seats: '5 Seater', price: 3000 },
+              { vehicleId: 'ertiga', vehicle: 'Ertiga', seats: '7 Seater', price: 4000 },
+              { vehicleId: 'crysta', vehicle: 'Innova Crysta', seats: '8 Seater', price: 6000 }
+            ]
+          }
+        ]
       }
+    ];
+
+    const OUTSTATION_TOURS_DATA = [
+      { id: 'tirupati', name: 'Tirupati', state: 'Andhra Pradesh', image: '/assets/images/tour-tirupati.webp', alt: 'Tirupati Tirumala hills and temple gopuram at dawn', days: '3' },
+      { id: 'hampi', name: 'Hampi', state: 'Karnataka', image: '/assets/images/tour-hampi.webp', alt: 'Hampi Vijayanagara stone chariot and heritage temple ruins', days: '3' },
+      { id: 'arunachalam', name: 'Arunachalam', state: 'Tamil Nadu', image: '/assets/images/tour-arunachalam.webp', alt: 'Arunachalam Annamalaiyar temple towers against sacred mountain', days: '3' },
+      { id: 'kerala-munnar', name: 'Kerala (Munnar)', state: 'Kerala', image: '/assets/images/tour-kerala-munnar.webp', alt: 'Misty emerald green tea plantations and hills in Munnar, Kerala', days: '5' },
+      { id: 'maredumilly', name: 'Maredumilly', state: 'Andhra Pradesh', image: '/assets/images/tour-maredumilly.webp', alt: 'Maredumilly rainforest waterfall and lush green Eastern Ghats', days: '3' },
+      { id: 'visakhapatnam', name: 'Visakhapatnam', state: 'Andhra Pradesh', image: '/assets/images/tour-visakhapatnam.webp', alt: 'Visakhapatnam RK Beach coastline and green hills overview', days: '4' },
+      { id: 'chirala', name: 'Chirala', state: 'Andhra Pradesh', image: '/assets/images/tour-chirala.webp', alt: 'Chirala tranquil sandy shoreline and coastal sunrise palms', days: '2' },
+      { id: 'vijayawada-durga', name: 'Vijayawada Durga Temple', state: 'Andhra Pradesh', image: '/assets/images/tour-vijayawada-durga.webp', alt: 'Kanaka Durga Temple on Indrakeeladri hill above Krishna River in Vijayawada', days: '2' },
+      { id: 'rameshwaram', name: 'Rameshwaram', state: 'Tamil Nadu', image: '/assets/images/tour-rameshwaram.webp', alt: 'Ramanathaswamy Temple corridor and ocean shore at Rameshwaram', days: '5' },
+      { id: 'triyambakeshwar', name: 'Triyambakeshwar', state: 'Maharashtra', image: '/assets/images/tour-triyambakeshwar.webp', alt: 'Triyambakeshwar Jyotirlinga carved stone shikhara and Brahmagiri hills', days: '4' },
+      { id: 'chikballapur', name: 'Chikballapur', state: 'Karnataka', image: '/assets/images/tour-chikballapur.webp', alt: 'Nandi Hills sea of clouds and scenic ridge in Chikballapur', days: '2' }
     ];
 
     /* Exactly 5 Essential FAQ Questions */
@@ -332,6 +440,9 @@
       outCat: 'all',
       fleetCat: 'all',
       pkgRegion: 'all',
+      pkgDeckIndex: 0,
+      pkgSelectedTripId: null,
+      pkgSelectedVehicleId: null,
       openFaqIndex: null,
       localSelectedPkg: { sedan: '4h40k', ertiga: '4h40k', crysta: '4h40k' },
       outSelectedAc: { tempo_12: 'ac', tempo_16: 'ac', bus_22: 'ac', bus_28: 'ac', bus_40: 'ac', bus_50: 'ac' },
@@ -339,7 +450,8 @@
         vehicleSelected: false,
         choosingVehicle: true,
         reviewOpen: false,
-        advancedOpen: false
+        advancedOpen: false,
+        tourPackage: null
       },
       lastWhatsAppMessage: '',
       lastModalTrigger: null,
@@ -348,4 +460,4 @@
 
     const OFFICE_COORDS = [17.456959, 78.3060202];
 
-export { VEHICLES, PACKAGES_DATA, FAQ_DATA, TRIP_LABELS, state, OFFICE_COORDS };
+export { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA, FAQ_DATA, TRIP_LABELS, state, OFFICE_COORDS };

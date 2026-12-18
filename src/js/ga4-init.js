@@ -12,8 +12,12 @@
   const ALLOWED_TRIP_TYPES = new Set(['local', 'outstation', 'airport', 'railway', 'corporate']);
   const ALLOWED_MODES = new Set(['local', 'outstation']);
   const ALLOWED_LOCAL_PKGS = new Set(['4h40k', '6h60k', '8h80k', '10h100k', '12h120k']);
-  const ALLOWED_TOUR_PKGS = new Set(['srisailam', 'yadagirigutta', 'hyderabad-city-tour', 'ramoji-film-city', 'wonderla']);
-  const ALLOWED_REGIONS = new Set(['Pilgrimage', 'City & Attractions']);
+  const ALLOWED_TOUR_PKGS = new Set([
+    'srisailam', 'yadagirigutta', 'hyderabad-city-tour', 'ramoji-film-city', 'wonderla',
+    'tirupati', 'hampi', 'arunachalam', 'kerala-munnar', 'maredumilly', 'visakhapatnam',
+    'chirala', 'vijayawada-durga', 'rameshwaram', 'triyambakeshwar', 'chikballapur'
+  ]);
+  const ALLOWED_REGIONS = new Set(['Pilgrimage', 'City & Attractions', 'Outstation']);
   const ALLOWED_AC = new Set(['ac', 'non_ac']);
   const ALLOWED_CHANNELS = new Set(['booking_review', 'floating_button']);
   const ALLOWED_PHONE_SLOTS = new Set(['primary', 'secondary']);
@@ -42,7 +46,7 @@
     fare_calculated: {
       trip_type: (v) => ALLOWED_TRIP_TYPES.has(v),
       vehicle_id: (v) => ALLOWED_VEHICLES.has(v),
-      package_id: (v) => ALLOWED_LOCAL_PKGS.has(v),
+      package_id: (v) => ALLOWED_LOCAL_PKGS.has(v) || ALLOWED_TOUR_PKGS.has(v),
       ac_preference: (v) => ALLOWED_AC.has(v),
       days: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 90,
       chargeable_km: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 300 && v <= 50000,
@@ -82,8 +86,9 @@
     } catch (_) {}
   }
 
+  const initialDenied = getStoredConsent() === 'denied';
   gtag('consent', 'default', {
-    analytics_storage: 'denied',
+    analytics_storage: initialDenied ? 'denied' : 'granted',
     ad_storage: 'denied',
     ad_user_data: 'denied',
     ad_personalization: 'denied',
@@ -166,8 +171,12 @@
     }
   }
 
+  function isAnalyticsEnabled() {
+    return getStoredConsent() !== 'denied';
+  }
+
   function loadGtagIfConsented() {
-    if (getStoredConsent() !== 'granted') return;
+    if (!isAnalyticsEnabled()) return;
     window[`ga-disable-${GA4_ID}`] = false;
 
     if (!gtagConfigured) {
@@ -201,7 +210,7 @@
     const inject = () => {
       pendingLoadTimer = null;
       pendingIdleHandle = null;
-      if (getStoredConsent() !== 'granted' || gtagScriptRequested) return;
+      if (!isAnalyticsEnabled() || gtagScriptRequested) return;
       gtagScriptRequested = true;
       try {
         const s = document.createElement('script');
@@ -244,7 +253,7 @@
 
     const clean = {};
     for (const key of Object.keys(rawParams)) {
-      const validator = schema[key];
+      const validator = Object.prototype.hasOwnProperty.call(schema, key) ? schema[key] : null;
       if (!validator) continue;
       const val = rawParams[key];
       if (val === undefined || val === null || val === '') continue;
@@ -288,7 +297,7 @@
 
   function track(eventName, rawParams) {
     try {
-      if (getStoredConsent() !== 'granted' || window[`ga-disable-${GA4_ID}`] === true) return;
+      if (!isAnalyticsEnabled() || window[`ga-disable-${GA4_ID}`] === true) return;
       if (!EVENT_SCHEMAS[eventName]) return;
       const cleanParams = validateEventParams(eventName, rawParams);
       if (!cleanParams || !Object.keys(cleanParams).length) return;
@@ -438,11 +447,8 @@
 
   function boot() {
     bindGlobalClicks();
-    const consent = getStoredConsent();
-    if (consent === 'granted') {
+    if (isAnalyticsEnabled()) {
       loadGtagIfConsented();
-    } else if (consent === null) {
-      openConsent();
     } else {
       window[`ga-disable-${GA4_ID}`] = true;
     }

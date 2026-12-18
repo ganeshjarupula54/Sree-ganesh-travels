@@ -1,4 +1,4 @@
-import { VEHICLES, PACKAGES_DATA, state } from './data.js';
+import { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA, state } from './data.js';
 import { getVehicle } from './pricing.js';
 import { syncAndOpenBooking } from './booking.js';
 import { setRentalMode, syncNavbarActive } from './loader.js';
@@ -7,7 +7,10 @@ import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
   renderFleetGridHtml,
+  renderPackagesTabsHtml,
+  renderPackageDetailsHtml,
   renderPackagesGridHtml,
+  renderOutstationToursStripHtml,
   renderFaqsHtml
 } from './render-shared.js';
 
@@ -118,32 +121,319 @@ function renderFleetShowcase({ hydrate = false } = {}) {
   grid.innerHTML = renderFleetGridHtml(state.fleetCat);
 }
 
-function renderPackages({ hydrate = false } = {}) {
+let pkgAutoTimer = null;
+let pkgHoldUntil = 0;
+let pkgHoverPaused = false;
+
+function getCircularOrbitPos(idx, activeIdx, len) {
+  let diff = ((idx - activeIdx) % len + len) % len;
+  if (diff > len / 2) diff -= len;
+  return diff;
+}
+
+function getSelectedPkgTripAndRate(pkg) {
+  if (!pkg || !pkg.trips || !pkg.trips.length) return { trip: null, rate: null };
+  const trip = pkg.trips.find(t => t.id === state.pkgSelectedTripId) || pkg.trips[0];
+  const rate = trip.rates.find(r => r.vehicleId === state.pkgSelectedVehicleId) || trip.rates[0];
+  state.pkgSelectedTripId = trip.id;
+  state.pkgSelectedVehicleId = rate.vehicleId;
+  return { trip, rate };
+}
+
+function syncPackageDetailBox() {
+  const detailEl = document.getElementById('pkg-left-detail');
+  if (!detailEl) return;
+  const pkg = PACKAGES_DATA[state.pkgDeckIndex] || PACKAGES_DATA[0];
+  if (!pkg) return;
+  getSelectedPkgTripAndRate(pkg);
+  detailEl.innerHTML = renderPackageDetailsHtml(pkg, state.pkgSelectedTripId, state.pkgSelectedVehicleId);
+}
+
+function syncPackageTabsState() {
+  const tabsEl = document.getElementById('pkg-tabs');
+  if (!tabsEl) return;
+  tabsEl.querySelectorAll('.pkg-tab').forEach((tab) => {
+    const idx = Number(tab.dataset.pkgTabIdx);
+    const active = idx === state.pkgDeckIndex;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.setAttribute('tabindex', active ? '0' : '-1');
+  });
+}
+
+function syncPackageDeckVisuals(grid, { resetRate = false } = {}) {
+  if (!grid) return;
+  const cards = Array.from(grid.querySelectorAll('.pkg-deck-card'));
+  const len = cards.length;
+  if (!len) return;
+  const active = ((Number(state.pkgDeckIndex) % len) + len) % len;
+  state.pkgDeckIndex = active;
+  if (resetRate) {
+    state.pkgSelectedTripId = null;
+    state.pkgSelectedVehicleId = null;
+  }
+
+  cards.forEach((card, idx) => {
+    const orbit = getCircularOrbitPos(idx, active, len);
+    card.dataset.orbit = String(orbit);
+    card.setAttribute('aria-hidden', orbit === 0 ? 'false' : 'true');
+  });
+
+  syncPackageTabsState();
+  syncPackageDetailBox();
+}
+
+function stepPackageDeck(deltaOrIndex, { absolute = false, userAction = false } = {}) {
   const grid = document.getElementById('packages-grid');
   if (!grid) return;
+  const cards = grid.querySelectorAll('.pkg-deck-card');
+  const len = cards.length;
+  if (len <= 1) return;
+  if (userAction) pkgHoldUntil = Date.now() + 12000;
+  const next = absolute ? Number(deltaOrIndex) : state.pkgDeckIndex + Number(deltaOrIndex);
+  const safeNext = ((next % len) + len) % len;
+  if (safeNext === state.pkgDeckIndex) return;
+  state.pkgDeckIndex = safeNext;
+  syncPackageDeckVisuals(grid, { resetRate: true });
+}
 
-  bindDelegatedOnce(
-    grid,
-    (e) => {
-      const btn = e.target.closest('.pkg-enq-btn');
+function ensurePkgAutoRotate() {
+  if (pkgAutoTimer) return;
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return;
+  pkgAutoTimer = window.setInterval(() => {
+    if (pkgHoverPaused || document.hidden || Date.now() < pkgHoldUntil) return;
+    const sec = document.getElementById('packages');
+    if (!sec) return;
+    if (sec.contains(document.activeElement) && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    stepPackageDeck(1, { userAction: false });
+  }, 2800);
+}
+
+function renderPackages({ hydrate = false } = {}) {
+  const grid = document.getElementById('packages-grid');
+  const tabsEl = document.getElementById('pkg-tabs');
+  const detailEl = document.getElementById('pkg-left-detail');
+  const out11TrackEl = document.getElementById('pkg-out11-track');
+  if (!grid) return;
+
+  if (tabsEl && !delegatedRoots.has(tabsEl)) {
+    delegatedRoots.add(tabsEl);
+    tabsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pkg-tab');
       if (!btn) return;
-      const pkg = PACKAGES_DATA.find(item => item.id === btn.dataset.pkgId);
-      if (!pkg) return;
-      const pkgTrip = pkg.tripType || 'outstation';
-      trackEvent('tour_package_selected', { package_id: pkg.id, package_region: pkg.region, trip_type: pkgTrip });
-      trackEvent('booking_started', { trip_type: pkgTrip, start_source: 'tour_package' });
-      syncAndOpenBooking({
-        tripType: pkgTrip,
-        vehicleId: 'ertiga',
-        destination: pkg.name,
-        days: pkg.defaultDays || '1',
-        way: 'Round Trip'
-      });
-    }
-  );
+      pkgHoldUntil = Date.now() + 12000;
+      const idx = Number(btn.dataset.pkgTabIdx);
+      if (idx === state.pkgDeckIndex) {
+        syncPackageDetailBox();
+        return;
+      }
+      stepPackageDeck(idx, { absolute: true, userAction: true });
+    });
+    tabsEl.addEventListener('keydown', (e) => {
+      const len = PACKAGES_DATA.length;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepPackageDeck((state.pkgDeckIndex + 1) % len, { absolute: true, userAction: true });
+        tabsEl.querySelector(`[data-pkg-tab-idx="${state.pkgDeckIndex}"]`)?.focus();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepPackageDeck((state.pkgDeckIndex - 1 + len) % len, { absolute: true, userAction: true });
+        tabsEl.querySelector(`[data-pkg-tab-idx="${state.pkgDeckIndex}"]`)?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        stepPackageDeck(0, { absolute: true, userAction: true });
+        tabsEl.querySelector('[data-pkg-tab-idx="0"]')?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        stepPackageDeck(len - 1, { absolute: true, userAction: true });
+        tabsEl.querySelector(`[data-pkg-tab-idx="${len - 1}"]`)?.focus();
+      }
+    });
+  }
 
-  if (hydrate && grid.dataset.ssr === '1' && grid.children.length > 0) return;
-  grid.innerHTML = renderPackagesGridHtml(state.pkgRegion);
+  if (detailEl && !delegatedRoots.has(detailEl)) {
+    delegatedRoots.add(detailEl);
+    detailEl.addEventListener('mouseenter', () => { pkgHoverPaused = true; });
+    detailEl.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
+    detailEl.addEventListener('click', (e) => {
+      const rateBtn = e.target.closest('[data-pkg-rate-trip]');
+      if (rateBtn) {
+        pkgHoldUntil = Date.now() + 12000;
+        state.pkgSelectedTripId = rateBtn.dataset.pkgRateTrip;
+        state.pkgSelectedVehicleId = rateBtn.dataset.pkgRateVehicle;
+        syncPackageDetailBox();
+        return;
+      }
+
+      const bookBtn = e.target.closest('#pkg-left-book-btn');
+      if (bookBtn) {
+        pkgHoldUntil = Date.now() + 12000;
+        const pkg = PACKAGES_DATA.find(item => item.id === bookBtn.dataset.pkgId) || PACKAGES_DATA[state.pkgDeckIndex];
+        if (!pkg) return;
+        const { trip, rate } = getSelectedPkgTripAndRate(pkg);
+        const pkgTrip = pkg.tripType || 'outstation';
+        trackEvent('tour_package_selected', { package_id: pkg.id, package_region: pkg.region, trip_type: pkgTrip });
+        trackEvent('booking_started', { trip_type: pkgTrip, start_source: 'tour_package' });
+        syncAndOpenBooking({
+          tripType: pkgTrip,
+          vehicleId: rate.vehicleId,
+          destination: pkg.trips.length > 1 ? `${pkg.name} (${trip.label})` : pkg.name,
+          days: String(trip.days || 1),
+          way: 'Round Trip',
+          tourPackage: {
+            kind: 'fixed',
+            pkgId: pkg.id,
+            name: pkg.name,
+            tripId: trip.id,
+            tripLabel: trip.label,
+            vehicleId: rate.vehicleId,
+            vehicleName: rate.vehicle,
+            seats: rate.seats,
+            price: rate.price,
+            days: trip.days || 1,
+            image: pkg.image,
+            alt: pkg.alt,
+            itinerary: pkg.itinerary || null,
+            note: pkg.note,
+            customGroup: false
+          }
+        });
+        return;
+      }
+
+      const grpBtn = e.target.closest('#pkg-left-group-btn');
+      if (grpBtn) {
+        pkgHoldUntil = Date.now() + 12000;
+        const pkg = PACKAGES_DATA.find(item => item.id === grpBtn.dataset.pkgGroupId) || PACKAGES_DATA[state.pkgDeckIndex];
+        if (!pkg) return;
+        const { trip } = getSelectedPkgTripAndRate(pkg);
+        const pkgTrip = pkg.tripType || 'outstation';
+        trackEvent('tour_package_selected', { package_id: pkg.id, package_region: pkg.region, trip_type: pkgTrip });
+        trackEvent('booking_started', { trip_type: pkgTrip, start_source: 'tour_package' });
+        syncAndOpenBooking({
+          tripType: pkgTrip,
+          vehicleId: 'tempo_12',
+          destination: `${pkg.name} (Group / Coach Quote)`,
+          days: String(trip?.days || 1),
+          way: 'Round Trip',
+          tourPackage: {
+            kind: 'fixed',
+            pkgId: pkg.id,
+            name: pkg.name,
+            tripId: trip?.id || pkg.trips[0].id,
+            tripLabel: trip?.label || pkg.trips[0].label,
+            vehicleId: 'tempo_12',
+            vehicleName: 'Tempo Traveller (12 Seater)',
+            seats: '12 Seater',
+            price: null,
+            days: trip?.days || 1,
+            image: pkg.image,
+            alt: pkg.alt,
+            itinerary: pkg.itinerary || null,
+            note: 'Group coach tariff confirmed directly by Sree Ganesh Travels.',
+            customGroup: true
+          }
+        });
+      }
+    });
+  }
+
+  if (out11TrackEl && !delegatedRoots.has(out11TrackEl)) {
+    delegatedRoots.add(out11TrackEl);
+    out11TrackEl.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-out11-id]');
+      if (!card) return;
+      const item = OUTSTATION_TOURS_DATA.find(d => d.id === card.dataset.out11Id);
+      if (!item) return;
+      trackEvent('tour_package_selected', { package_id: item.id, package_region: 'Outstation', trip_type: 'outstation' });
+      trackEvent('booking_started', { trip_type: 'outstation', start_source: 'tour_package' });
+      syncAndOpenBooking({
+        tripType: 'outstation',
+        vehicleId: 'ertiga',
+        destination: `${item.name} (${item.state})`,
+        days: item.days || '3',
+        way: 'Round Trip',
+        tourPackage: {
+          kind: 'outstation11',
+          pkgId: item.id,
+          name: item.name,
+          stateName: item.state,
+          tripLabel: 'Outstation Tour Package',
+          vehicleId: 'ertiga',
+          vehicleName: 'Ertiga',
+          seats: '7 Seater',
+          price: null,
+          days: Number(item.days || 3),
+          image: item.image,
+          alt: item.alt,
+          note: 'Route-based custom quotation confirmed directly by Sree Ganesh Travels.',
+          customGroup: true
+        }
+      });
+    });
+  }
+
+  if (!delegatedRoots.has(grid)) {
+    delegatedRoots.add(grid);
+    let touchStartX = null;
+    let touchStartY = null;
+    grid.addEventListener('mouseenter', () => { pkgHoverPaused = true; });
+    grid.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
+    grid.addEventListener('touchstart', (ev) => {
+      if (ev.touches && ev.touches.length === 1) {
+        touchStartX = ev.touches[0].clientX;
+        touchStartY = ev.touches[0].clientY;
+      }
+    }, { passive: true });
+    grid.addEventListener('touchend', (ev) => {
+      if (touchStartX === null || !ev.changedTouches || !ev.changedTouches.length) return;
+      const dx = ev.changedTouches[0].clientX - touchStartX;
+      const dy = ev.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        stepPackageDeck(dx < 0 ? 1 : -1, { userAction: true });
+      }
+    }, { passive: true });
+
+    grid.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        stepPackageDeck(1, { userAction: true });
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        stepPackageDeck(-1, { userAction: true });
+      }
+    });
+
+    grid.addEventListener('click', (e) => {
+      const card = e.target.closest('.pkg-deck-card');
+      if (!card) return;
+      pkgHoldUntil = Date.now() + 12000;
+      const idx = Number(card.dataset.pkgIdx);
+      if (idx !== state.pkgDeckIndex) {
+        stepPackageDeck(idx, { absolute: true, userAction: true });
+      } else {
+        document.getElementById('pkg-left-book-btn')?.focus();
+      }
+    });
+  }
+
+  ensurePkgAutoRotate();
+
+  if (hydrate && grid.children.length > 0 && tabsEl && tabsEl.children.length > 0 && detailEl && detailEl.children.length > 0) {
+    syncPackageDeckVisuals(grid, { resetRate: false });
+    return;
+  }
+
+  state.pkgDeckIndex = 0;
+  state.pkgSelectedTripId = null;
+  state.pkgSelectedVehicleId = null;
+  if (tabsEl) tabsEl.innerHTML = renderPackagesTabsHtml(0);
+  grid.innerHTML = renderPackagesGridHtml(0);
+  if (out11TrackEl && out11TrackEl.children.length === 0) out11TrackEl.innerHTML = renderOutstationToursStripHtml();
+  syncPackageDeckVisuals(grid, { resetRate: true });
 }
 
 function renderFaqs({ hydrate = false } = {}) {
@@ -301,6 +591,7 @@ export {
   renderOutstationGrid,
   renderFleetShowcase,
   renderPackages,
+  stepPackageDeck,
   renderFaqs,
   setLocalFilter,
   setOutFilter,
