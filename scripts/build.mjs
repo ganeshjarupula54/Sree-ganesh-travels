@@ -4,12 +4,15 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
-import { VEHICLES, PACKAGES_DATA, FAQ_DATA, state as initialState } from '../src/js/data.js';
+import { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA, FAQ_DATA, state as initialState } from '../src/js/data.js';
 import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
   renderFleetGridHtml,
+  renderPackagesTabsHtml,
+  renderPackageDetailsHtml,
   renderPackagesGridHtml,
+  renderOutstationToursStripHtml,
   renderFaqsHtml
 } from '../src/js/render-shared.js';
 import { SEO_SERVICE_PAGES, renderServicePageHtml } from '../src/js/seo-pages-data.js';
@@ -44,6 +47,8 @@ function buildSeoHead({ siteUrl, indexing }) {
   const lines = [];
   if (indexing !== 'production') {
     lines.push('  <meta name="robots" content="noindex, nofollow" />');
+  } else {
+    lines.push('  <meta name="robots" content="index, follow, max-image-preview:large" />');
   }
   lines.push('  <meta property="og:type" content="website" />');
   lines.push('  <meta property="og:site_name" content="Sree Ganesh Travels" />');
@@ -70,6 +75,8 @@ function buildLegalSeoHead({ siteUrl, indexing }, slug, title, description) {
   const lines = [];
   if (indexing !== 'production') {
     lines.push('  <meta name="robots" content="noindex, nofollow" />');
+  } else {
+    lines.push('  <meta name="robots" content="index, follow, max-image-preview:large" />');
   }
   lines.push('  <meta property="og:type" content="website" />');
   lines.push('  <meta property="og:site_name" content="Sree Ganesh Travels" />');
@@ -142,13 +149,21 @@ function buildStructuredData({ siteUrl }) {
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Local Car & SUV Rentals in Hyderabad (4 Hrs / 40 Km to 12 Hrs / 120 Km)' } },
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Outstation Car, Tempo Traveller, Urbania & Bus Rentals (Min. 300 Km / Day)' } },
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Airport & Railway Station Pickup and Drop in Hyderabad' } },
-        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Group & Corporate Transportation (5 to 50 Seater Fleet)' } }
+        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Group & Corporate Transportation (5 to 50 Seater Fleet)' } },
+        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Hyderabad Sightseeing & Outstation Pilgrimage Tour Packages' } }
       ]
     }
   };
   if (siteUrl) {
     business.url = `${siteUrl}/`;
-    business.logo = `${siteUrl}/assets/images/ganesh-logo.png`;
+    business.logo = {
+      '@type': 'ImageObject',
+      url: `${siteUrl}/assets/images/icon-512.png`,
+      contentUrl: `${siteUrl}/assets/images/icon-512.png`,
+      width: 512,
+      height: 512,
+      caption: 'Sree Ganesh Travels Logo'
+    };
     business.image = `${siteUrl}/assets/images/og-share.jpg`;
   }
 
@@ -159,6 +174,7 @@ function buildStructuredData({ siteUrl }) {
       '@id': siteId,
       url: `${base}/`,
       name: 'Sree Ganesh Travels',
+      alternateName: 'SRI GANESH TRAVELS SERVICES',
       publisher: { '@id': businessId }
     },
     {
@@ -233,6 +249,10 @@ function buildLlmsTxt(siteUrl) {
   lines.push('', '## Tour Packages from Hyderabad', '');
   for (const p of PACKAGES_DATA) {
     lines.push(`- ${p.name} (${p.region}): ${p.desc}`);
+  }
+  lines.push('', '## Outstation Pilgrimage & Holiday Routes (Custom Quote)', '');
+  for (const d of OUTSTATION_TOURS_DATA) {
+    lines.push(`- ${d.name} (${d.state})`);
   }
 
   lines.push('', '## Service Guides', `- Home & Live Fare Calculator: ${base}/`);
@@ -318,6 +338,7 @@ function buildHeaders({ indexing }) {
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/images/*
+  ! Cross-Origin-Resource-Policy
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: cross-origin
 
@@ -497,7 +518,10 @@ async function run() {
     .replace('{{SSR_LOCAL_GRID}}', renderLocalGridHtml(initialState.localCat, initialState.localSelectedPkg))
     .replace('{{SSR_OUTSTATION_GRID}}', renderOutstationGridHtml(initialState.outCat, initialState.outSelectedAc))
     .replace('{{SSR_FLEET_GRID}}', renderFleetGridHtml(initialState.fleetCat))
-    .replace('{{SSR_PACKAGES_GRID}}', renderPackagesGridHtml(initialState.pkgRegion))
+    .replace('{{SSR_PACKAGES_TABS}}', renderPackagesTabsHtml(initialState.pkgDeckIndex))
+    .replace('{{SSR_PACKAGE_DETAIL}}', renderPackageDetailsHtml(PACKAGES_DATA[initialState.pkgDeckIndex], initialState.pkgSelectedTripId, initialState.pkgSelectedVehicleId))
+    .replace('{{SSR_PACKAGES_GRID}}', renderPackagesGridHtml(initialState.pkgDeckIndex))
+    .replace('{{SSR_PACKAGES_OUT11}}', renderOutstationToursStripHtml())
     .replace('{{SSR_FAQ_LIST}}', renderFaqsHtml(initialState.openFaqIndex))
     .replace('{{BOOKING_SECTION_ATTRS}}', '')
     .replace('{{SEO_HEAD}}', seoHead)

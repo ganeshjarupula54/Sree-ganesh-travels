@@ -144,22 +144,25 @@ function test(name, fn) {
 
 console.log('Running GA4 Privacy, Consent & Event Sanitization Suite...\n');
 
-test('Sets Consent Mode v2 default-denied and disables Google Signals & ad personalization before consent', () => {
-  const { sandbox, appendedScripts } = createHarness(null);
+test('Loads GA4 automatically without startup popup while keeping Google Signals & ad personalization disabled', () => {
+  const { sandbox, appendedScripts, createdElements } = createHarness(null);
   const calls = sandbox.dataLayer.map(a => Array.from(a));
   const consentDefault = calls.find(c => c[0] === 'consent' && c[1] === 'default');
   assert.ok(consentDefault, 'Missing consent default');
-  assert.equal(consentDefault[2].analytics_storage, 'denied');
+  assert.equal(consentDefault[2].analytics_storage, 'granted');
   assert.equal(consentDefault[2].ad_storage, 'denied');
   assert.equal(consentDefault[2].ad_user_data, 'denied');
   assert.equal(consentDefault[2].ad_personalization, 'denied');
 
   assert.ok(calls.some(c => c[0] === 'set' && c[1] === 'allow_google_signals' && c[2] === false));
   assert.ok(calls.some(c => c[0] === 'set' && c[1] === 'allow_ad_personalization_signals' && c[2] === false));
-  assert.equal(appendedScripts.length, 0, 'Must NOT load gtag.js before consent is granted');
+  assert.equal(createdElements.some(e => e.id === 'sgt-consent-banner'), false, 'Must NOT render startup consent popup');
+  assert.equal(appendedScripts.length, 1, 'Loads gtag.js asynchronously when not opted out');
+  assert.equal(appendedScripts[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-SSXZ4C7SMV');
+  assert.equal(appendedScripts[0].async, true);
 });
 
-test('Drops all events when consent is unset or declined and keeps API non-throwing', () => {
+test('Drops all events when opted out (denied) and keeps API non-throwing', () => {
   const h = createHarness('denied');
   assert.equal(h.appendedScripts.length, 0);
   h.sandbox.__sgtAnalytics.track('whatsapp_booking_click', { trip_type: 'local' });
@@ -167,8 +170,9 @@ test('Drops all events when consent is unset or declined and keeps API non-throw
   assert.equal(h.eventEntries().length, 0);
 });
 
-test('Accepting consent updates storage, configures G-SSXZ4C7SMV with privacy flags, and loads gtag.js once', () => {
-  const h = createHarness(null);
+test('Accepting analytics via settings clears opt-out, configures G-SSXZ4C7SMV with privacy flags, and loads gtag.js once', () => {
+  const h = createHarness('denied');
+  h.sandbox.__sgtAnalytics.openConsent();
   const acceptBtn = h.createdElements.find(e => e.id === 'sgt-consent-accept');
   assert.ok(acceptBtn, 'Consent Accept button must exist');
   acceptBtn.dispatch('click');

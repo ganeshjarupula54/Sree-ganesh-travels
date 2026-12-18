@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { VEHICLES } from '../src/js/data.js';
+import { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA } from '../src/js/data.js';
 import {
   LIMITS,
   calculateFare,
@@ -14,7 +14,10 @@ import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
   renderFleetGridHtml,
+  renderPackagesTabsHtml,
+  renderPackageDetailsHtml,
   renderPackagesGridHtml,
+  renderOutstationToursStripHtml,
   renderFaqsHtml
 } from '../src/js/render-shared.js';
 import { SEO_SERVICE_PAGES } from '../src/js/seo-pages-data.js';
@@ -192,9 +195,32 @@ test('Shared SSR renderers output all vehicles, packages, FAQs and escape HTML s
 
   const fleetHtml = renderFleetGridHtml('all');
   assert.equal([...fleetHtml.matchAll(/fl-book-btn/g)].length, 11);
+  const fleetCards = [...fleetHtml.matchAll(/<article[\s\S]*?<\/article>/g)].map(m => m[0]);
+  assert.equal(fleetCards.length, 11);
+  for (const card of fleetCards) {
+    if (card.includes('data-fl-book="sedan"') || card.includes('data-fl-book="ertiga"') || card.includes('data-fl-book="crysta"')) {
+      assert.ok(card.includes('text-gold-600'), 'Car fleet cards must keep right-side gold seating label');
+    } else {
+      assert.ok(!card.includes('text-gold-600'), 'Tempo, Urbania and Bus fleet cards must not repeat seater badge in gold');
+    }
+  }
 
-  const pkgHtml = renderPackagesGridHtml('all');
-  assert.equal([...pkgHtml.matchAll(/pkg-enq-btn/g)].length, 5);
+  const pkgTabsHtml = renderPackagesTabsHtml(0);
+  assert.equal([...pkgTabsHtml.matchAll(/class="pkg-tab\b/g)].length, 5);
+  assert.ok(!pkgTabsHtml.includes('pkg-tab-bar'), 'Tabs must not show timer progress bar');
+
+  const pkgDetailSrisailam = renderPackageDetailsHtml(PACKAGES_DATA[0]);
+  assert.ok(pkgDetailSrisailam.includes('7,500') && pkgDetailSrisailam.includes('18,000'), 'Srisailam details must show exact 1-day & 2-day paper fares');
+  const pkgDetailCity = renderPackageDetailsHtml(PACKAGES_DATA[2]);
+  assert.ok(pkgDetailCity.includes('Golconda Fort') && pkgDetailCity.includes('Secretariat'), 'Hyderabad City Tour details must include 7 sightseeing spots');
+
+  const pkgHtml = renderPackagesGridHtml(0);
+  assert.equal([...pkgHtml.matchAll(/pkg-deck-card/g)].length, 5);
+  assert.ok(pkgHtml.includes('data-orbit="0"') && pkgHtml.includes('data-orbit="-2"') && pkgHtml.includes('data-orbit="2"'));
+
+  const out11Html = renderOutstationToursStripHtml();
+  assert.equal([...out11Html.matchAll(/pkg-out11-card/g)].length, 22, 'Expected 11 outstation tour cards x2 marquee loops');
+  assert.equal(OUTSTATION_TOURS_DATA.length, 11);
 
   const faqHtml = renderFaqsHtml(null);
   assert.equal([...faqHtml.matchAll(/faq-toggle-btn/g)].length, 5);

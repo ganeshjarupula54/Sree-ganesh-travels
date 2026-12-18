@@ -54,7 +54,7 @@ for (const forbidden of [
 }
 
 // 2. Duplicate IDs check
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+const ids = [...html.matchAll(/(?:\s)id="([^"]+)"/g)].map(m => m[1]);
 const dups = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 assert.equal(dups.length, 0, `Duplicate HTML IDs: ${dups.join(', ')}`);
 
@@ -62,7 +62,9 @@ assert.equal(dups.length, 0, `Duplicate HTML IDs: ${dups.join(', ')}`);
 assert.equal([...html.matchAll(/class="local-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered local vehicles');
 assert.equal([...html.matchAll(/class="out-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered outstation vehicles');
 assert.equal([...html.matchAll(/class="fl-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered fleet vehicles');
-assert.equal([...html.matchAll(/class="pkg-enq-btn\b/g)].length, 5, 'Expected 5 pre-rendered tour packages');
+assert.equal([...html.matchAll(/class="pkg-deck-card\b/g)].length, 5, 'Expected 5 pre-rendered featured tour packages');
+assert.equal([...html.matchAll(/class="pkg-tab\b/g)].length, 5, 'Expected 5 pre-rendered package quick tabs');
+assert.equal([...html.matchAll(/class="pkg-out11-card\b/g)].length, 22, 'Expected 11 outstation tour cards (x2 marquee loop)');
 assert.equal([...html.matchAll(/class="faq-toggle-btn\b/g)].length, 5, 'Expected 5 pre-rendered FAQs');
 
 // 4. Every asset referenced across HTML and main JS bundle exists in dist/ and images are content-hashed
@@ -80,7 +82,7 @@ const allPages = [
 
 for (const [label, doc, expectedCanonical] of allPages) {
   assert.ok(!doc.includes('{{'), `Unreplaced template token in ${label}`);
-  const pIds = [...doc.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  const pIds = [...doc.matchAll(/(?:\s)id="([^"]+)"/g)].map(m => m[1]);
   const pDups = [...new Set(pIds.filter((id, i) => pIds.indexOf(id) !== i))];
   assert.equal(pDups.length, 0, `Duplicate HTML IDs in ${label}: ${pDups.join(', ')}`);
 
@@ -194,6 +196,7 @@ assert.ok(autoRental, 'Missing AutoRental node in JSON-LD');
 assert.equal(autoRental.name, 'Sree Ganesh Travels');
 assert.equal(autoRental.legalName, 'SRI GANESH TRAVELS SERVICES');
 assert.ok(autoRental.image && /\.[a-f0-9]{8}\.jpg$/.test(autoRental.image), 'JSON-LD image must reference versioned asset');
+assert.ok(autoRental.logo?.url && /\.[a-f0-9]{8}\.png$/.test(autoRental.logo.url), 'JSON-LD logo ImageObject must reference versioned PNG');
 assert.ok(!JSON.stringify(ld).includes('aggregateRating'), 'Must not include fabricated aggregateRating');
 
 for (const slug of SERVICE_SLUGS) {
@@ -223,6 +226,8 @@ assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
 assert.ok(headers.includes('X-Frame-Options: DENY'));
 assert.ok(headers.includes('Cache-Control: public, max-age=0, must-revalidate'));
 assert.ok(headers.includes('Cache-Control: public, max-age=31536000, immutable'));
+assert.ok(headers.includes('! Cross-Origin-Resource-Policy'), 'Missing header detach before cross-origin CORP rule');
+assert.ok(html.includes('name="robots" content="index, follow, max-image-preview:large"'), 'Missing production index/max-image-preview meta');
 assert.ok(robots.includes('User-agent: *') && robots.includes('Sitemap: https://sreeganeshtravels.in/sitemap.xml'));
 
 function walkDist(dir) {
