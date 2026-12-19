@@ -52,8 +52,8 @@ function buildSeoHead({ siteUrl, indexing }) {
   }
   lines.push('  <meta property="og:type" content="website" />');
   lines.push('  <meta property="og:site_name" content="Sree Ganesh Travels" />');
-  lines.push('  <meta property="og:title" content="Sree Ganesh Travels — Hyderabad Car, Tempo, Urbania &amp; Bus Rentals" />');
-  lines.push('  <meta property="og:description" content="Transparent local and outstation rentals from Nallagandla, Gachibowli, Hyderabad. 5 to 50 seater fleet with GST invoices available." />');
+  lines.push('  <meta property="og:title" content="Sree Ganesh Travels | Car, Tempo &amp; Bus Rental Hyderabad" />');
+  lines.push('  <meta property="og:description" content="Car, Tempo Traveller, Urbania &amp; bus rentals in Hyderabad from ₹1,599. Local, outstation, airport &amp; tour packages. 5–50 seater fleet with GST bills." />');
   if (siteUrl) {
     lines.push(`  <link rel="canonical" href="${siteUrl}/" />`);
     lines.push(`  <meta property="og:url" content="${siteUrl}/" />`);
@@ -64,8 +64,8 @@ function buildSeoHead({ siteUrl, indexing }) {
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
     lines.push('  <meta name="twitter:card" content="summary_large_image" />');
-    lines.push('  <meta name="twitter:title" content="Sree Ganesh Travels — Hyderabad Car, Tempo, Urbania &amp; Bus Rentals" />');
-    lines.push('  <meta name="twitter:description" content="Transparent local and outstation rentals from Nallagandla, Gachibowli, Hyderabad. 5 to 50 seater fleet with GST invoices available." />');
+    lines.push('  <meta name="twitter:title" content="Sree Ganesh Travels | Car, Tempo &amp; Bus Rental Hyderabad" />');
+    lines.push('  <meta name="twitter:description" content="Car, Tempo Traveller, Urbania &amp; bus rentals in Hyderabad from ₹1,599. Local, outstation, airport &amp; tour packages. 5–50 seater fleet with GST bills." />');
     lines.push(`  <meta name="twitter:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
   }
   return lines.join('\n');
@@ -181,7 +181,7 @@ function buildStructuredData({ siteUrl }) {
       '@type': 'WebPage',
       '@id': `${base}/#webpage`,
       url: `${base}/`,
-      name: 'Sree Ganesh Travels | Local & Outstation Car, Tempo, Urbania & Bus Rentals — Hyderabad',
+      name: 'Sree Ganesh Travels | Car, Tempo & Bus Rental Hyderabad',
       isPartOf: { '@id': siteId },
       about: { '@id': businessId }
     },
@@ -289,7 +289,7 @@ function buildHeaders({ indexing }) {
     "script-src 'self' https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com",
-    "media-src 'self'",
+    "media-src 'none'",
     "font-src 'self'",
     "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://region1.analytics.google.com",
     "frame-src 'self' https://maps.google.com https://www.google.com",
