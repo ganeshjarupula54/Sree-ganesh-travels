@@ -343,7 +343,7 @@
         subtitle: 'Full-Day Film Studio & Family Park',
         desc: 'Full-day film studio tour, ornate gardens, live shows and family sets.',
         image: '/assets/images/tour-ramoji-film-city.webp',
-        alt: 'Grand film studio colonnade entrance and landscaped gardens inspired by Ramoji Film City',
+        alt: 'White elephant statues and terraced Mughal Garden staircase at Ramoji Film City, Hyderabad',
         note: 'Tolls, parking & driver allowance are additional.',
         footerHint: 'Tempo / Urbania / Bus? Custom quote',
         trips: [

@@ -221,8 +221,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'local-car-rental-hyderabad',
     shortLabel: 'Local Car Rental Hyderabad',
-    title: 'Local Car Rental in Hyderabad | Hourly Packages & Fleet — Sree Ganesh Travels',
-    metaDescription: 'Book local car rental in Hyderabad from 4 Hrs / 40 Km to 12 Hrs / 120 Km for Sedan, Ertiga and Innova Crysta, plus 8 Hrs / 80 Km Tempo Traveller, Urbania and Buses from Sree Ganesh Travels.',
+    title: 'Local Car Rental Hyderabad — From ₹1,599 | Sree Ganesh',
+    metaDescription: 'Book local car rental in Hyderabad from ₹1,599 (4h/40km to 12h/120km). Sedan, Ertiga, Innova Crysta, Tempo, Urbania & buses with GST invoices.',
     eyebrow: 'Hyderabad Hourly City Packages',
     h1: 'Local Car Rental in Hyderabad',
     heroBadge: 'Starts ₹1,599 · 4 Hrs / 40 Km',
@@ -283,8 +283,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'outstation-cabs-hyderabad',
     shortLabel: 'Outstation Cabs Hyderabad',
-    title: 'Outstation Cabs in Hyderabad | Highway & Multi-Day Tariffs — Sree Ganesh Travels',
-    metaDescription: 'Outstation cab rental from Hyderabad across Sedan, Ertiga, Innova Crysta, 12–16 Seater Tempo Travellers, Urbania and 22–50 Seater Buses with minimum 300 km/day billing.',
+    title: 'Outstation Cabs Hyderabad — From ₹14/km | Sree Ganesh',
+    metaDescription: 'Outstation cabs from Hyderabad: Sedan ₹14/km, Ertiga ₹18/km, Crysta ₹25/km, Tempo, Urbania & buses. Min. 300 km/day billing with GST bills.',
     eyebrow: 'Highway & Multi-Day Chauffeur Travel',
     h1: 'Outstation Cabs & Group Fleet from Hyderabad',
     heroBadge: 'From ₹14/km · Min. 300 Km/Day',
@@ -341,8 +341,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'innova-crysta-rental-hyderabad',
     shortLabel: 'Innova Crysta Rental',
-    title: 'Innova Crysta Rental in Hyderabad | 8-Seater Tariff — Sree Ganesh Travels',
-    metaDescription: 'Rent a chauffeur-driven 8-seater Toyota Innova Crysta in Hyderabad. Local packages from ₹3,499 and AC outstation tariff at ₹25/km (min. 300 km/day). GST billing available.',
+    title: 'Innova Crysta Rental Hyderabad | 8 Seater — Sree Ganesh',
+    metaDescription: 'Rent an 8-seater AC Innova Crysta in Hyderabad. Local packages from ₹3,499 & outstation at ₹25/km (min. 300 km/day). GST bills available.',
     eyebrow: '8-Seater Executive MPV',
     h1: 'Innova Crysta Rental in Hyderabad',
     heroBadge: 'Local from ₹3,499 · Outstation ₹25/km AC',
@@ -386,8 +386,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'tempo-traveller-rental-hyderabad',
     shortLabel: 'Tempo Traveller Rental',
-    title: 'Tempo Traveller Rental in Hyderabad | 12 & 16 Seater — Sree Ganesh Travels',
-    metaDescription: '12 seater and 16 seater Tempo Traveller rental in Hyderabad for family trips, weddings and corporate offsites. Local 8h/80km packages and AC/Non-AC outstation rates.',
+    title: 'Tempo Traveller Rental Hyderabad | 12 & 16 Seater',
+    metaDescription: '12 & 16 seater Tempo Traveller rental in Hyderabad for family trips, weddings & tours. Local 8h/80km packages & AC/Non-AC outstation rates.',
     eyebrow: '12 & 16 Seater Group Travel',
     h1: '12 & 16 Seater Tempo Traveller Rental in Hyderabad',
     heroBadge: 'Local from ₹8,500 · Outstation ₹28–₹35/km',
@@ -441,8 +441,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'urbania-rental-hyderabad',
     shortLabel: 'Force Urbania Rental',
-    title: 'Force Urbania Rental in Hyderabad | 12 & 15 Seater Luxury Van — Sree Ganesh Travels',
-    metaDescription: '12 seater and 15 seater Force Urbania luxury passenger van rental in Hyderabad. AC-only outstation travel from ₹40/km and local 8h/80km packages from Sree Ganesh Travels.',
+    title: 'Force Urbania Rental Hyderabad | 12 & 15 Seater AC',
+    metaDescription: '12 & 15 seater AC Force Urbania luxury van rental in Hyderabad. Local 8h/80km from ₹13,500 & outstation from ₹40/km. GST invoices available.',
     eyebrow: 'Premium Luxury Passenger Vans',
     h1: '12 & 15 Seater Force Urbania Rental in Hyderabad',
     heroBadge: 'Local from ₹13,500 · Outstation ₹40–₹45/km AC',
@@ -496,8 +496,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'bus-rental-hyderabad',
     shortLabel: 'Bus Rental Hyderabad',
-    title: 'Bus & Coach Rental in Hyderabad | 22 to 50 Seater — Sree Ganesh Travels',
-    metaDescription: 'Rent 22, 28, 40 and 50 seater buses and mini-coaches in Hyderabad for weddings, corporate events and outstation group charters with AC and Non-AC tariffs.',
+    title: 'Bus Rental in Hyderabad | 22 to 50 Seater Coaches',
+    metaDescription: 'Rent 22, 28, 40 & 50 seater AC/Non-AC buses in Hyderabad for weddings, corporate events & outstation charters. Local 8h/80km from ₹13,500.',
     eyebrow: '22, 28, 40 & 50 Seater Charter Coaches',
     h1: '22 to 50 Seater Bus & Mini-Coach Rental in Hyderabad',
     heroBadge: 'Local from ₹13,500 · Outstation ₹43–₹65/km',
@@ -551,8 +551,8 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'car-rental-nallagandla',
     shortLabel: 'Car Rental Nallagandla',
-    title: 'Car Rental in Nallagandla, Gopanapally & Gachibowli | Sree Ganesh Travels',
-    metaDescription: 'Trusted local car rental in Nallagandla and Gopanapally near Tellapur, Gachibowli and Financial District. Sedans, Ertiga, Innova Crysta, Tempo & Buses by SRI GANESH TRAVELS SERVICES.',
+    title: 'Car Rental Nallagandla & Gachibowli | Sree Ganesh Travels',
+    metaDescription: 'Car, Tempo & Urbania rental from Nallagandla, Gopanapally & Gachibowli, Hyderabad. Local from ₹1,599, airport transfers & outstation. GST bills.',
     eyebrow: 'SRI GANESH TRAVELS SERVICES · Nallagandla & Gopanapally Hub',
     h1: 'Car & Tempo Rental in Nallagandla, Gopanapally & Gachibowli',
     heroBadge: 'Local Dispatch · West Hyderabad',
@@ -789,7 +789,7 @@ ${jsonLd}
               Sree Ganesh Travels
             </div>
             <div class="text-[11px] font-medium text-muted truncate">
-              Nallagandla &middot; Gopanapally
+              Hyderabad Travel Services
             </div>
           </div>
         </a>

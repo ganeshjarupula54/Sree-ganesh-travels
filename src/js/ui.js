@@ -124,6 +124,7 @@ function renderFleetShowcase({ hydrate = false } = {}) {
 let pkgAutoTimer = null;
 let pkgHoldUntil = 0;
 let pkgHoverPaused = false;
+const pkgCanHover = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function getCircularOrbitPos(idx, activeIdx, len) {
   let diff = ((idx - activeIdx) % len + len) % len;
@@ -189,7 +190,7 @@ function stepPackageDeck(deltaOrIndex, { absolute = false, userAction = false } 
   const cards = grid.querySelectorAll('.pkg-deck-card');
   const len = cards.length;
   if (len <= 1) return;
-  if (userAction) pkgHoldUntil = Date.now() + 12000;
+  if (userAction) pkgHoldUntil = Date.now() + 8000;
   const next = absolute ? Number(deltaOrIndex) : state.pkgDeckIndex + Number(deltaOrIndex);
   const safeNext = ((next % len) + len) % len;
   if (safeNext === state.pkgDeckIndex) return;
@@ -205,7 +206,14 @@ function ensurePkgAutoRotate() {
     if (pkgHoverPaused || document.hidden || Date.now() < pkgHoldUntil) return;
     const sec = document.getElementById('packages');
     if (!sec) return;
-    if (sec.contains(document.activeElement) && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    const active = document.activeElement;
+    let hasKeyboardFocus = false;
+    try {
+      hasKeyboardFocus = Boolean(active && sec.contains(active) && active.matches && active.matches(':focus-visible'));
+    } catch (_) {
+      hasKeyboardFocus = false;
+    }
+    if (hasKeyboardFocus) return;
     stepPackageDeck(1, { userAction: false });
   }, 2800);
 }
@@ -222,7 +230,7 @@ function renderPackages({ hydrate = false } = {}) {
     tabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('.pkg-tab');
       if (!btn) return;
-      pkgHoldUntil = Date.now() + 12000;
+      pkgHoldUntil = Date.now() + 8000;
       const idx = Number(btn.dataset.pkgTabIdx);
       if (idx === state.pkgDeckIndex) {
         syncPackageDetailBox();
@@ -254,12 +262,12 @@ function renderPackages({ hydrate = false } = {}) {
 
   if (detailEl && !delegatedRoots.has(detailEl)) {
     delegatedRoots.add(detailEl);
-    detailEl.addEventListener('mouseenter', () => { pkgHoverPaused = true; });
+    detailEl.addEventListener('mouseenter', () => { if (pkgCanHover()) pkgHoverPaused = true; });
     detailEl.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
     detailEl.addEventListener('click', (e) => {
       const rateBtn = e.target.closest('[data-pkg-rate-trip]');
       if (rateBtn) {
-        pkgHoldUntil = Date.now() + 12000;
+        pkgHoldUntil = Date.now() + 8000;
         state.pkgSelectedTripId = rateBtn.dataset.pkgRateTrip;
         state.pkgSelectedVehicleId = rateBtn.dataset.pkgRateVehicle;
         syncPackageDetailBox();
@@ -378,7 +386,7 @@ function renderPackages({ hydrate = false } = {}) {
     delegatedRoots.add(grid);
     let touchStartX = null;
     let touchStartY = null;
-    grid.addEventListener('mouseenter', () => { pkgHoverPaused = true; });
+    grid.addEventListener('mouseenter', () => { if (pkgCanHover()) pkgHoverPaused = true; });
     grid.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
     grid.addEventListener('touchstart', (ev) => {
       if (ev.touches && ev.touches.length === 1) {

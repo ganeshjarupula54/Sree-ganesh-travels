@@ -1041,6 +1041,9 @@ function scheduleFareEvent(payload, liveMessage) {
     function syncAndOpenBooking(opts) {
       const { tripType, vehicleId, localPkgId, extraKm, extraHr, acPref, destination, pickup, days, estDist, way, needGst, tourPackage } = opts || {};
 
+      const prevTripType = document.getElementById('bw-trip-type').value;
+      const hadTourPackage = Boolean(state.booking.tourPackage);
+
       setReviewMode(false);
       state.booking.tourPackage = tourPackage ? { ...tourPackage } : null;
       if (tripType) document.getElementById('bw-trip-type').value = tripType;
@@ -1080,7 +1083,11 @@ function scheduleFareEvent(payload, liveMessage) {
         }
       }
 
-      if (destination !== undefined) document.getElementById('bw-destination').value = destination;
+      if (destination !== undefined) {
+        document.getElementById('bw-destination').value = destination;
+      } else if (hadTourPackage || (tripType && tripType !== prevTripType)) {
+        document.getElementById('bw-destination').value = '';
+      }
       if (pickup) document.getElementById('bw-pickup').value = pickup;
       if (needGst) {
         document.getElementById('bw-gst-check').checked = true;
