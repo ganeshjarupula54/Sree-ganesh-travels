@@ -1,0 +1,19 @@
+    <!-- 6. Our Fleet (4 Clean Category Cards — No Duplicate 11 Vehicle Cards) -->
+    <section id="fleet" class="py-9 sm:py-12 lg:py-16 bg-white border-b border-slate-200 scroll-mt-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5 reveal">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
+              A Ride for Every Journey
+            </h2>
+            <p class="text-sm text-muted mt-1">
+              Browse 11 vehicles across 4 categories &mdash; from 5-seater sedans to 50-seater charter buses.
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-gold-600 shrink-0">Tap any category to view rates</span>
+        </div>
+
+        <div id="fleet-grid" data-ssr="1" class="fleet-cat-grid reveal reveal-stagger">{{SSR_FLEET_GRID}}</div>
+      </div>
+    </section>
+

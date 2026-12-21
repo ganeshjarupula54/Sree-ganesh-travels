@@ -48,6 +48,12 @@ for (const forbidden of [
   'bw-google-rate-card',
   '4.9 / 155',
   'Sri Ganesh',
+  'ganesh-logo.png',
+  '9666143733',
+  'Custom Quote',
+  'road-page-loader',
+  'pkg-left-group-btn',
+  'Multi-Vehicle Fleet',
   '{{'
 ]) {
   assert.ok(!html.includes(forbidden), `Forbidden token found in dist/index.html: ${forbidden}`);
@@ -61,11 +67,15 @@ assert.equal(dups.length, 0, `Duplicate HTML IDs: ${dups.join(', ')}`);
 // 3. Pre-rendered SSR content checks
 assert.equal([...html.matchAll(/class="local-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered local vehicles');
 assert.equal([...html.matchAll(/class="out-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered outstation vehicles');
-assert.equal([...html.matchAll(/class="fl-book-btn\b/g)].length, 11, 'Expected 11 pre-rendered fleet vehicles');
+assert.equal([...html.matchAll(/class="fleet-cat-card\b/g)].length, 4, 'Expected 4 pre-rendered fleet category cards');
 assert.equal([...html.matchAll(/class="pkg-deck-card\b/g)].length, 5, 'Expected 5 pre-rendered featured tour packages');
 assert.equal([...html.matchAll(/class="pkg-tab\b/g)].length, 5, 'Expected 5 pre-rendered package quick tabs');
-assert.equal([...html.matchAll(/class="pkg-out11-card\b/g)].length, 22, 'Expected 11 outstation tour cards (x2 marquee loop)');
+assert.equal([...html.matchAll(/class="pkg-out11-card\b/g)].length, 28, 'Expected 14 outstation tour cards (x2 marquee loop)');
 assert.equal([...html.matchAll(/class="faq-toggle-btn\b/g)].length, 5, 'Expected 5 pre-rendered FAQs');
+assert.ok(html.includes('sgt-logo.'), 'Expected new hashed SGT logo in index.html');
+assert.ok(html.includes('sgt-real-map.'), 'Expected real street map WebP in index.html');
+assert.ok(html.includes('sgt-satellite-map.'), 'Expected real satellite map WebP in index.html');
+assert.ok(html.includes('<noscript data-nosnippet>'), 'Expected data-nosnippet on booking noscript fallback');
 
 // 4. Every asset referenced across HTML and main JS bundle exists in dist/ and images are content-hashed
 const allPages = [
@@ -119,18 +129,15 @@ for (const fRef of hashedCssFonts) {
   assert.ok(fs.existsSync(path.join(DIST, fRef)), `Missing hashed font file referenced in CSS: ${fRef}`);
 }
 
-// 5. Verify JS bundles (main + lazy Lottie + GA4 init), no eval/new Function, and no unhashed image refs in JS
+// 5. Verify JS bundles (main + GA4 init), no eval/new Function, and no unhashed image refs in JS
 const jsDir = path.join(DIST, 'assets', 'js');
 const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js'));
 const appJsName = jsFiles.find(f => f.startsWith('app.'));
-const lottieJsName = jsFiles.find(f => f.startsWith('road-lottie.'));
 const ga4JsName = jsFiles.find(f => f.startsWith('ga4.'));
 assert.ok(appJsName, 'Missing app.<hash>.min.js bundle');
-assert.ok(lottieJsName, 'Missing lazy road-lottie.<hash>.min.js bundle');
 assert.ok(ga4JsName, 'Missing self-hosted ga4.<hash>.min.js bundle');
 const appJsContent = fs.readFileSync(path.join(jsDir, appJsName), 'utf8');
 const ga4JsContent = fs.readFileSync(path.join(jsDir, ga4JsName), 'utf8');
-assert.ok(appJsContent.includes(lottieJsName), 'app.min.js must reference exact hashed lazy Lottie filename');
 assert.ok(ga4JsContent.includes('G-SSXZ4C7SMV') && ga4JsContent.includes('allow_google_signals') && ga4JsContent.includes('allow_ad_personalization_signals'), 'ga4 bundle missing measurement ID or privacy flags');
 assert.equal([...appJsContent.matchAll(/assets\/images\/[a-z0-9-]+\.(?:webp|png|jpg|mp4)/g)].length, 0, 'Unhashed image reference found in app.min.js');
 for (const f of jsFiles) {
@@ -243,4 +250,4 @@ function walkDist(dir) {
 }
 walkDist(DIST);
 
-console.log(`STATIC AUDIT PASSED: ${ids.length} unique IDs, ${imgs.length} images with alt, SSR pre-rendering (11/11/11/5/5), hashed assets, canonicals, Wrangler config, strict CSP & HSTS!`);
+console.log(`STATIC AUDIT PASSED: ${ids.length} unique IDs, ${imgs.length} images with alt, SSR pre-rendering (11/11/4/5/5/14), hashed assets, new SGT logo & maps, canonicals, Wrangler config, strict CSP & HSTS!`);

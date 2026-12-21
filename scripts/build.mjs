@@ -8,7 +8,7 @@ import { VEHICLES, PACKAGES_DATA, OUTSTATION_TOURS_DATA, FAQ_DATA, state as init
 import {
   renderLocalGridHtml,
   renderOutstationGridHtml,
-  renderFleetGridHtml,
+  renderFleetCategoriesHtml,
   renderPackagesTabsHtml,
   renderPackageDetailsHtml,
   renderPackagesGridHtml,
@@ -125,7 +125,7 @@ function buildStructuredData({ siteUrl }) {
     legalName: 'SRI GANESH TRAVELS SERVICES',
     alternateName: 'SRI GANESH TRAVELS SERVICES',
     description: 'Local city packages, outstation rentals, airport and railway station transfers, and group transportation across Hyderabad with cars, Tempo Travellers, Urbania vans, and charter buses.',
-    telephone: ['+91-88974-75573', '+91-96661-43733'],
+    telephone: ['+91-88974-75573', '+91-85550-55322'],
     email: 'ganeshjarupula54@gmail.com',
     areaServed: [
       { '@type': 'Place', name: 'Nallagandla, Hyderabad' },
@@ -136,8 +136,9 @@ function buildStructuredData({ siteUrl }) {
     ],
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'Nallagandla, Gopanapally',
-      addressLocality: 'Nallagandla, Gachibowli, Hyderabad',
+      streetAddress: 'Nallagandla, Gopanapally, Serilingampally',
+      addressLocality: 'Hyderabad',
+      postalCode: '500046',
       addressRegion: 'Telangana',
       addressCountry: 'IN'
     },
@@ -222,12 +223,12 @@ function buildLlmsTxt(siteUrl) {
   const lines = [
     '# Sree Ganesh Travels',
     '',
-    '> Hyderabad local city packages, outstation highway rentals, RGIA airport transfers, railway station pickups, and group/corporate coach charters from Nallagandla & Gachibowli, Hyderabad.',
+    '> Hyderabad local city packages, outstation highway rentals, RGIA airport transfers, railway station pickups, and group/corporate coach charters from Nallagandla, Gopanapally, Serilingampally, Hyderabad.',
     '',
     '## Business Details',
     `- Website: ${base}/`,
-    '- Location: Nallagandla, Gachibowli, Hyderabad, Telangana, India',
-    '- Phones: +91 88974 75573, +91 96661 43733',
+    '- Location: Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046, India',
+    '- Phones: +91 88974 75573, +91 85550 55322',
     '- Email: ganeshjarupula54@gmail.com',
     '- GSTIN: 36CNRPG1515J1ZV (GST invoices available for office claim)',
     '',
@@ -250,7 +251,7 @@ function buildLlmsTxt(siteUrl) {
   for (const p of PACKAGES_DATA) {
     lines.push(`- ${p.name} (${p.region}): ${p.desc}`);
   }
-  lines.push('', '## Outstation Pilgrimage & Holiday Routes (Custom Quote)', '');
+  lines.push('', '## Outstation Pilgrimage & Holiday Routes (Fare on Call)', '');
   for (const d of OUTSTATION_TOURS_DATA) {
     lines.push(`- ${d.name} (${d.state})`);
   }
@@ -470,19 +471,7 @@ async function run() {
   const cssFilename = `styles.${sha256Short(cssBuf)}.min.css`;
   fs.writeFileSync(path.join(cssOutDir, cssFilename), cssBuf);
 
-  // 4. Bundle & minify lazy-loaded Lottie chunk, GA4 init chunk, and core JS bundle
-  const lottieResult = await esbuild.build({
-    entryPoints: [path.join(SRC, 'js', 'road-lottie.js')],
-    bundle: true,
-    minify: true,
-    format: 'iife',
-    target: ['es2020'],
-    write: false
-  });
-  const lottieBuf = Buffer.from(lottieResult.outputFiles[0].contents);
-  const lottieFilename = `road-lottie.${sha256Short(lottieBuf)}.min.js`;
-  fs.writeFileSync(path.join(jsOutDir, lottieFilename), lottieBuf);
-
+  // 4. Bundle & minify GA4 init chunk and core JS bundle
   const ga4Result = await esbuild.build({
     entryPoints: [path.join(SRC, 'js', 'ga4-init.js')],
     bundle: true,
@@ -503,8 +492,7 @@ async function run() {
     target: ['es2020'],
     write: false
   });
-  const rawJsText = Buffer.from(jsResult.outputFiles[0].contents).toString('utf8')
-    .replace('{{LOTTIE_JS_FILE}}', lottieFilename);
+  const rawJsText = Buffer.from(jsResult.outputFiles[0].contents).toString('utf8');
   const finalJsText = rewriteAssetRefs(rawJsText, assetMap);
   const jsBuf = Buffer.from(finalJsText, 'utf8');
   const jsFilename = `app.${sha256Short(jsBuf)}.min.js`;
@@ -517,7 +505,7 @@ async function run() {
   indexHtml = indexHtml
     .replace('{{SSR_LOCAL_GRID}}', renderLocalGridHtml(initialState.localCat, initialState.localSelectedPkg))
     .replace('{{SSR_OUTSTATION_GRID}}', renderOutstationGridHtml(initialState.outCat, initialState.outSelectedAc))
-    .replace('{{SSR_FLEET_GRID}}', renderFleetGridHtml(initialState.fleetCat))
+    .replace('{{SSR_FLEET_GRID}}', renderFleetCategoriesHtml())
     .replace('{{SSR_PACKAGES_TABS}}', renderPackagesTabsHtml(initialState.pkgDeckIndex))
     .replace('{{SSR_PACKAGE_DETAIL}}', renderPackageDetailsHtml(PACKAGES_DATA[initialState.pkgDeckIndex], initialState.pkgSelectedTripId, initialState.pkgSelectedVehicleId))
     .replace('{{SSR_PACKAGES_GRID}}', renderPackagesGridHtml(initialState.pkgDeckIndex))
@@ -542,12 +530,12 @@ async function run() {
     'privacy-policy.html': {
       slug: 'privacy-policy',
       title: 'Privacy Policy | Sree Ganesh Travels — Hyderabad',
-      desc: 'Privacy Policy for Sree Ganesh Travels, Nallagandla, Gachibowli, Hyderabad. How booking enquiry details, WhatsApp transfers, and embedded Google Maps are handled.'
+      desc: 'Privacy Policy for Sree Ganesh Travels, Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046. How booking enquiry details, WhatsApp transfers, and location maps are handled.'
     },
     'terms-of-service.html': {
       slug: 'terms-of-service',
       title: 'Terms of Service | Sree Ganesh Travels — Hyderabad',
-      desc: 'Terms of Service and Tariff Conditions for Sree Ganesh Travels, Nallagandla, Gachibowli, Hyderabad covering local packages, outstation 300 km billing, additional charges, and GST invoices.'
+      desc: 'Terms of Service and Tariff Conditions for Sree Ganesh Travels, Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046 covering local packages, outstation 300 km billing, additional charges, and GST invoices.'
     }
   };
   for (const [staticPage, meta] of Object.entries(legalMeta)) {
@@ -590,7 +578,7 @@ async function run() {
     fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(cfg.siteUrl), 'utf8');
   }
 
-  console.log(`Done! CSS=${cssFilename} (${(cssBuf.length / 1024).toFixed(1)} KB), GA4=${ga4Filename} (${(ga4Buf.length / 1024).toFixed(1)} KB), JS=${jsFilename} (${(jsBuf.length / 1024).toFixed(1)} KB), Lottie=${lottieFilename} (${(lottieBuf.length / 1024).toFixed(1)} KB), HTML=${(Buffer.byteLength(indexHtml) / 1024).toFixed(1)} KB`);
+  console.log(`Done! CSS=${cssFilename} (${(cssBuf.length / 1024).toFixed(1)} KB), GA4=${ga4Filename} (${(ga4Buf.length / 1024).toFixed(1)} KB), JS=${jsFilename} (${(jsBuf.length / 1024).toFixed(1)} KB), HTML=${(Buffer.byteLength(indexHtml) / 1024).toFixed(1)} KB`);
 }
 
 run().catch((err) => {

@@ -218,9 +218,13 @@ test('Shared SSR renderers output all vehicles, packages, FAQs and escape HTML s
   assert.equal([...pkgHtml.matchAll(/pkg-deck-card/g)].length, 5);
   assert.ok(pkgHtml.includes('data-orbit="0"') && pkgHtml.includes('data-orbit="-2"') && pkgHtml.includes('data-orbit="2"'));
 
-  const out11Html = renderOutstationToursStripHtml();
-  assert.equal([...out11Html.matchAll(/pkg-out11-card/g)].length, 22, 'Expected 11 outstation tour cards x2 marquee loops');
-  assert.equal(OUTSTATION_TOURS_DATA.length, 11);
+  const out11Html = renderOutstationToursStripHtml('all');
+  assert.equal([...out11Html.matchAll(/pkg-out11-card/g)].length, 28, 'Expected 14 outstation tour cards x2 marquee loops');
+  assert.equal(OUTSTATION_TOURS_DATA.length, 14);
+  const pilgHtml = renderOutstationToursStripHtml('pilgrimage');
+  assert.equal([...pilgHtml.matchAll(/pkg-out11-card/g)].length, 14, 'Expected 7 pilgrimage routes x2 marquee loops');
+  const getawaysHtml = renderOutstationToursStripHtml('getaways');
+  assert.equal([...getawaysHtml.matchAll(/pkg-out11-card/g)].length, 14, 'Expected 7 getaway routes x2 marquee loops');
 
   const faqHtml = renderFaqsHtml(null);
   assert.equal([...faqHtml.matchAll(/faq-toggle-btn/g)].length, 5);

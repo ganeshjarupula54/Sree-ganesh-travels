@@ -1,0 +1,360 @@
+    <!-- 8. PREMIUM RESERVATION FORM & LIVE TRIP SUMMARY (DARK SECTION) -->
+    <section id="booking-section" {{BOOKING_SECTION_ATTRS}} class="py-10 sm:py-14 lg:py-16 bg-navy-800 text-white scroll-mt-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-6">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Plan Your Journey
+          </h2>
+          <p class="text-sm text-slate-300 mt-1">
+            Choose your vehicle, tell us about your trip and request your booking.
+          </p>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+          <!-- Left Column: Unified Reservation Form OR Final Booking Review -->
+          <div class="min-w-0 lg:col-span-7">
+            <!-- FORM VIEW -->
+            <div id="booking-form-view" class="min-w-0 bg-white text-ink rounded-lg p-4 sm:p-6 shadow-md">
+              <form id="booking-form" novalidate class="space-y-6 min-w-0">
+
+                <!-- Section A: Your Ride -->
+                <fieldset class="min-w-0 space-y-4">
+                  <legend class="font-display text-base font-bold text-navy-900 pb-2 border-b border-slate-200 w-full">Your Ride</legend>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label for="bw-trip-type" class="block text-xs font-semibold text-ink mb-1">Travel Type *</label>
+                      <select id="bw-trip-type" name="trip_type" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500">
+                        <option value="local">Local Rental</option>
+                        <option value="outstation">Outstation Rental</option>
+                        <option value="airport">Airport Pickup &amp; Drop</option>
+                        <option value="railway">Railway Station Pickup &amp; Drop</option>
+                        <option value="corporate">Group &amp; Corporate Transportation</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label for="bw-passengers" class="block text-xs font-semibold text-ink mb-1">Passengers *</label>
+                      <input id="bw-passengers" name="passengers" type="text" inputmode="numeric" maxlength="3" value="" placeholder="e.g. 4" aria-describedby="bw-capacity-note err-bw-passengers" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="bw-capacity-note" class="text-[11px] text-muted mt-1"></p>
+                      <p id="err-bw-passengers" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                  </div>
+
+                  <!-- Compact Selected Vehicle Display (shown when vehicle already chosen via Book Now) -->
+                  <div id="bw-selected-vehicle-bar" class="hidden rounded-md bg-slate-50 border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                      <div id="bw-sel-bar-name" class="font-display font-bold text-sm text-navy-900 truncate">Sedan</div>
+                      <div id="bw-sel-bar-meta" class="text-xs text-muted mt-0.5 truncate">5 Seater &middot; 4 Hrs / 40 Km</div>
+                    </div>
+                    <button type="button" id="bw-change-vehicle-btn" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white hover:border-navy-900 hover:bg-slate-50 text-xs font-semibold text-navy-900 transition-colors">
+                      <svg class="w-4 h-4 text-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3.5 13.5L5.4 8.3C5.75 7.45 6.55 6.9 7.45 6.9H16.55C17.45 6.9 18.25 7.45 18.6 8.3L20.5 13.5" />
+                        <path d="M2.5 13.5H21.5V17.2C21.5 17.65 21.15 18 20.7 18H19.2" />
+                        <path d="M2.5 13.5V17.2C2.5 17.65 2.85 18 3.3 18H4.8" />
+                        <circle cx="7.2" cy="17.8" r="1.8" />
+                        <circle cx="16.8" cy="17.8" r="1.8" />
+                        <path d="M9.1 18H14.9" />
+                        <path d="M5.5 11.2H18.5" />
+                      </svg>
+                      <span>Change Vehicle</span>
+                    </button>
+                  </div>
+
+                  <!-- Vehicle Picker Controls (visible when choosing or changing vehicle) -->
+                  <div id="bw-vehicle-picker" class="space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label for="bw-category" class="block text-xs font-semibold text-ink mb-1">Vehicle Category</label>
+                        <select id="bw-category" name="vehicle_category" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500">
+                          <option value="all">All Categories</option>
+                          <option value="cars">Cars &amp; SUVs (5–8 Seater)</option>
+                          <option value="tempo">Tempo Travellers (12 &amp; 16 Seater)</option>
+                          <option value="urbania">Urbania (12 &amp; 15 Seater)</option>
+                          <option value="buses">Buses (22–50 Seater)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label for="bw-vehicle" class="block text-xs font-semibold text-ink mb-1">Vehicle *</label>
+                        <select id="bw-vehicle" name="vehicle" aria-describedby="err-bw-vehicle" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500"></select>
+                        <p id="err-bw-vehicle" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Dynamic Package / Rate Row (always visible once a vehicle is chosen for local/outstation) -->
+                  <div id="bw-tariff-controls" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div id="bw-local-pkg-wrap">
+                      <label for="bw-local-pkg" class="block text-xs font-semibold text-ink mb-1">Rental Package *</label>
+                      <select id="bw-local-pkg" name="local_package" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500"></select>
+                    </div>
+
+                    <div id="bw-ac-wrap" class="hidden">
+                      <label for="bw-ac" class="block text-xs font-semibold text-ink mb-1">AC / Non-AC Preference</label>
+                      <select id="bw-ac" name="ac_preference" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500">
+                        <option value="ac">AC</option>
+                        <option value="non_ac">Non-AC</option>
+                      </select>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <!-- Section B: Your Journey -->
+                <fieldset class="space-y-4">
+                  <legend class="font-display text-base font-bold text-navy-900 pb-2 border-b border-slate-200 w-full">Your Journey</legend>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label for="bw-pickup" class="block text-xs font-semibold text-ink mb-1">Pickup Location *</label>
+                      <input id="bw-pickup" type="text" autocomplete="street-address" maxlength="160" value="" placeholder="e.g. Nallagandla, Gachibowli, HITEC City" aria-describedby="err-bw-pickup" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-pickup" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+
+                    <div>
+                      <label for="bw-destination" class="block text-xs font-semibold text-ink mb-1">
+                        Destination <span id="bw-dest-req-mark" class="text-muted font-normal">(Optional for local)</span>
+                      </label>
+                      <input id="bw-destination" type="text" autocomplete="off" maxlength="160" placeholder="e.g. Hyderabad city, RGIA Airport, Srisailam" aria-describedby="err-bw-destination" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-destination" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label for="bw-date" class="block text-xs font-semibold text-ink mb-1">Departure Date *</label>
+                      <input id="bw-date" type="date" aria-describedby="err-bw-date" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-date" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+
+                    <div>
+                      <label for="bw-time" class="block text-xs font-semibold text-ink mb-1">Departure Time *</label>
+                      <input id="bw-time" type="time" value="09:00" aria-describedby="err-bw-time" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-time" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                  </div>
+
+                  <!-- Outstation Schedule Fields -->
+                  <div id="bw-outstation-extra" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                      <label for="bw-way" class="block text-xs font-semibold text-ink mb-1">Trip Preference</label>
+                      <select id="bw-way" name="trip_preference" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500">
+                        <option value="Round Trip">Round Trip</option>
+                        <option value="One Way">One Way</option>
+                      </select>
+                    </div>
+                    <div id="bw-return-date-wrap">
+                      <label for="bw-return-date" class="block text-xs font-semibold text-ink mb-1">Return Date *</label>
+                      <input id="bw-return-date" type="date" aria-describedby="err-bw-return-date" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-return-date" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                    <div>
+                      <label for="bw-days" class="block text-xs font-semibold text-ink mb-1">Travel Days *</label>
+                      <input id="bw-days" type="text" inputmode="numeric" maxlength="2" value="1" placeholder="1" aria-describedby="bw-duration-hint err-bw-days" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="bw-duration-hint" class="text-[11px] text-muted mt-1"></p>
+                      <p id="err-bw-days" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                  </div>
+
+                  <!-- Airport / Railway Conditional Fields -->
+                  <div id="bw-flight-wrap" class="hidden">
+                    <label for="bw-flight" class="block text-xs font-semibold text-ink mb-1">Flight Number (Optional)</label>
+                    <input id="bw-flight" type="text" maxlength="30" placeholder="e.g. 6E 2145" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                  </div>
+
+                  <div id="bw-train-wrap" class="hidden">
+                    <label for="bw-train" class="block text-xs font-semibold text-ink mb-1">Train Number / Station Name (Optional)</label>
+                    <input id="bw-train" type="text" maxlength="60" placeholder="e.g. 12724 Secunderabad Junction" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                  </div>
+                </fieldset>
+
+                <!-- Section C: Contact Details -->
+                <fieldset class="space-y-4">
+                  <legend class="font-display text-base font-bold text-navy-900 pb-2 border-b border-slate-200 w-full">Contact Details</legend>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label for="bw-name" class="block text-xs font-semibold text-ink mb-1">Full Name *</label>
+                      <input id="bw-name" type="text" autocomplete="name" maxlength="80" placeholder="Your full name" aria-describedby="err-bw-name" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-name" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+
+                    <div>
+                      <label for="bw-phone" class="block text-xs font-semibold text-ink mb-1">Mobile Number *</label>
+                      <input id="bw-phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+91 98XXX XXXXX" aria-describedby="err-bw-phone" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-phone" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <!-- Section D: Fixed Always-Visible Additional Requirements (Optional) -->
+                <fieldset class="rounded-md border border-slate-300/90 bg-white overflow-hidden">
+                  <div class="flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 bg-slate-50 border-b border-slate-200">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <span class="w-7 h-7 rounded-md bg-white border border-slate-200 text-gold-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                      </span>
+                      <div class="min-w-0">
+                        <legend class="font-display text-sm font-bold text-navy-900 leading-tight">Additional Requirements</legend>
+                        <div class="text-xs text-muted mt-0.5 leading-snug">Extra km/hrs, estimated distance, GST invoice &amp; special notes</div>
+                      </div>
+                    </div>
+                    <span class="inline-block text-[11px] font-semibold text-navy-900 bg-slate-200 px-2 py-0.5 rounded shrink-0">Optional</span>
+                  </div>
+
+                  <div id="bw-advanced-panel" class="px-3.5 pb-4 pt-3.5 sm:px-4 bg-white space-y-4">
+                    <!-- Local Optional Extras -->
+                    <div id="bw-local-extras-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label for="bw-extra-km" class="block text-xs font-semibold text-ink mb-1">Expected Extra Kilometres</label>
+                        <input id="bw-extra-km" type="text" inputmode="numeric" maxlength="4" value="0" placeholder="0" aria-describedby="bw-extra-km-hint err-bw-extra-km" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                        <p id="bw-extra-km-hint" class="text-[11px] text-muted mt-1"></p>
+                        <p id="err-bw-extra-km" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                      </div>
+                      <div id="bw-extra-hr-field">
+                        <label for="bw-extra-hr" class="block text-xs font-semibold text-ink mb-1">Expected Extra Hours</label>
+                        <input id="bw-extra-hr" type="text" inputmode="numeric" maxlength="3" value="0" placeholder="0" aria-describedby="bw-extra-hr-hint err-bw-extra-hr" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                        <p id="bw-extra-hr-hint" class="text-[11px] text-muted mt-1"></p>
+                        <p id="err-bw-extra-hr" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                      </div>
+                    </div>
+
+                    <!-- Outstation Optional Distance -->
+                    <div id="bw-out-dist-wrap" class="hidden">
+                      <label for="bw-est-distance" class="block text-xs font-semibold text-ink mb-1">Estimated Total Trip Distance (Km)</label>
+                      <input id="bw-est-distance" type="text" inputmode="numeric" maxlength="5" placeholder="Leave blank if unsure (min. 300 km/day applies)" aria-describedby="err-bw-est-distance" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                      <p id="err-bw-est-distance" class="hidden text-xs text-red-600 font-medium mt-1"></p>
+                    </div>
+
+                    <!-- GST Invoice -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-md p-3.5">
+                      <label class="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm font-semibold text-navy-900">
+                        <input id="bw-gst-check" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-navy-900 focus:ring-gold-500 shrink-0" />
+                        <span>GST Invoice Required (For Office Purpose Claim)</span>
+                      </label>
+                    </div>
+
+                    <!-- Special Requirements -->
+                    <div>
+                      <label for="bw-requirements" class="block text-xs font-semibold text-ink mb-1">Special Requirements</label>
+                      <textarea id="bw-requirements" rows="2" maxlength="400" placeholder="Extra luggage, multiple pickup stops, or driver instructions" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <!-- Graceful Degradation Fallback Notice (No JavaScript) + Reset Control -->
+                <noscript data-nosnippet>
+                  <div class="rounded-md bg-amber-50 border border-amber-300 p-3.5 text-xs text-navy-900 leading-relaxed">
+                    <strong>Interactive calculator unavailable:</strong> JavaScript is disabled in your browser. View all local &amp; outstation tariffs above, call <a href="tel:+918897475573" class="font-bold underline">+91 88974 75573</a> / <a href="tel:+918555055322" class="font-bold underline">+91 85550 55322</a>, or <a href="https://wa.me/918897475573" target="_blank" rel="noopener noreferrer" class="font-bold underline">message us directly on WhatsApp</a>.
+                  </div>
+                </noscript>
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                  <button type="button" id="btn-reset-booking" class="text-xs font-semibold text-muted hover:text-navy-900 underline underline-offset-2 transition-colors">
+                    Clear / Reset Form
+                  </button>
+                  <span id="bw-fare-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+                </div>
+
+                <!-- Mobile Inline Fare Strip + Review CTA (visible only when Step 3 is open) -->
+                <div class="jrn-mobile-review-strip lg:hidden pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <div id="bw-mobile-fare-label" class="text-[11px] font-semibold text-muted">Estimated Fare</div>
+                    <div id="bw-mobile-fare-total" class="font-display text-xl font-extrabold text-navy-900">Select a vehicle</div>
+                  </div>
+                  <button type="button" id="btn-review-mobile" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm transition-colors">
+                    Review Booking <i data-lucide="arrow-right" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- FINAL BOOKING REVIEW VIEW -->
+            <div id="booking-review-view" class="hidden bg-white text-ink rounded-lg p-5 sm:p-6 shadow-md space-y-5">
+              <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <div>
+                  <h3 class="font-display text-lg font-bold text-navy-900">Review Your Booking Request</h3>
+                  <p class="text-xs text-muted mt-0.5">Verify your trip details and estimated fare before opening WhatsApp.</p>
+                </div>
+                <button type="button" id="btn-edit-summary" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white hover:border-navy-900 hover:bg-slate-50 text-xs font-semibold text-navy-900 transition-colors">
+                  <svg class="w-3.5 h-3.5 text-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16.862 3.487a2.121 2.121 0 1 1 3 3L7.5 18.85l-4 1 1-4L16.862 3.487Z" />
+                    <path d="M14.75 5.6l3.65 3.65" />
+                  </svg>
+                  <span>Edit Details</span>
+                </button>
+              </div>
+
+              <!-- Safe DOM-rendered review grid -->
+              <div id="bw-review-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50 border border-slate-200 rounded-md p-4 text-sm"></div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-md p-3.5 text-xs text-navy-900 leading-relaxed">
+                <strong>Please note:</strong> Your booking request is subject to vehicle availability and final confirmation by Sree Ganesh Travels. Clicking below opens WhatsApp with your pre-filled details&mdash;press <strong>Send</strong> inside WhatsApp to submit.
+              </div>
+
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
+                <button type="button" id="bw-copy-msg-btn" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-navy-900 font-semibold text-sm transition-colors">
+                  <i data-lucide="copy" class="w-4 h-4" aria-hidden="true"></i> Copy Message
+                </button>
+                <a id="bw-whatsapp-send-link" href="https://wa.me/918897475573" target="_blank" rel="noopener noreferrer" class="wa-btn-surface inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md font-bold text-sm transition-colors">
+                  <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.95L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42ZM12.06 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
+                  <span>Send Booking Request via WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Premium Reservation Summary (Your Trip Summary) -->
+          <aside id="trip-summary-aside" class="min-w-0 lg:col-span-5 bg-white text-ink rounded-lg border border-slate-200/90 shadow-md overflow-hidden hidden lg:block" aria-label="Your trip summary">
+            <!-- Empty State -->
+            <div id="summary-empty-state" class="p-6 text-center space-y-3">
+              <div class="w-11 h-11 rounded-full bg-slate-100 text-gold-600 flex items-center justify-center mx-auto">
+                <i data-lucide="car" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <h3 class="font-display text-base font-bold text-navy-900">Your Trip Summary</h3>
+              <p class="text-xs sm:text-sm text-muted leading-relaxed max-w-xs mx-auto">
+                Choose a vehicle from the form or any rental card to view your live fare breakdown and estimated total.
+              </p>
+            </div>
+
+            <!-- Populated Reservation Summary -->
+            <div id="summary-populated-state" class="hidden">
+              <div class="aspect-[16/9] bg-slate-100 overflow-hidden">
+                <img id="bw-summary-img" src="/assets/images/fleet-sedan.webp" alt="Selected vehicle preview" width="720" height="450" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+              </div>
+
+              <div class="p-5 space-y-4">
+                <div>
+                  <div class="text-[11px] font-semibold text-gold-600">Your Trip Summary</div>
+                  <h3 id="bw-summary-vehicle" class="font-display text-lg font-extrabold text-navy-900 leading-tight mt-0.5">Sedan</h3>
+                  <p id="bw-summary-subtitle" class="text-xs text-muted mt-0.5">5 Seater &middot; Local Rental</p>
+                </div>
+
+                <!-- Itemised Fare Breakdown -->
+                <dl id="bw-summary-breakdown" class="space-y-2 pt-3 border-t border-slate-200 text-xs sm:text-sm"></dl>
+
+                <!-- Prominent Estimated Total -->
+                <div class="pt-3 border-t border-slate-200 flex items-baseline justify-between gap-3">
+                  <span id="bw-summary-label" class="text-sm font-bold text-navy-900">Estimated Fare</span>
+                  <span id="bw-summary-total" class="font-display text-2xl font-extrabold text-navy-900 tabular-nums">₹1,599</span>
+                </div>
+
+                <p id="bw-summary-exclusions" class="text-[11px] text-muted leading-relaxed bg-slate-50 rounded-md p-3 border border-slate-200/70"></p>
+
+                <p class="text-[11px] text-muted leading-relaxed">
+                  Final fare is subject to trip details and vehicle availability.
+                </p>
+
+                <!-- Desktop Review Booking CTA -->
+                <div id="summary-cta-wrap" class="pt-1">
+                  <button type="button" id="btn-review-desktop" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm transition-colors">
+                    Review Booking <i data-lucide="arrow-right" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
