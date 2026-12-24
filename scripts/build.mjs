@@ -53,7 +53,7 @@ function buildSeoHead({ siteUrl, indexing }) {
   }
   lines.push('  <meta property="og:type" content="website" />');
   lines.push('  <meta property="og:site_name" content="Sree Ganesh Travels" />');
-  lines.push('  <meta property="og:title" content="Car, Tempo &amp; Bus Rental Hyderabad | Sree Ganesh Travels" />');
+  lines.push('  <meta property="og:title" content="Sree Ganesh Travels — Car, Tempo &amp; Bus Rental Hyderabad" />');
   lines.push('  <meta property="og:description" content="Chauffeur-driven car, Innova Crysta, Tempo Traveller, Urbania &amp; bus rental in Hyderabad from ₹1,599. 24/7 airport, local &amp; outstation cabs with GST bills." />');
   if (siteUrl) {
     lines.push(`  <link rel="canonical" href="${siteUrl}/" />`);
@@ -65,7 +65,7 @@ function buildSeoHead({ siteUrl, indexing }) {
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
     lines.push('  <meta name="twitter:card" content="summary_large_image" />');
-    lines.push('  <meta name="twitter:title" content="Car, Tempo &amp; Bus Rental Hyderabad | Sree Ganesh Travels" />');
+    lines.push('  <meta name="twitter:title" content="Sree Ganesh Travels — Car, Tempo &amp; Bus Rental Hyderabad" />');
     lines.push('  <meta name="twitter:description" content="Chauffeur-driven car, Innova Crysta, Tempo Traveller, Urbania &amp; bus rental in Hyderabad from ₹1,599. 24/7 airport, local &amp; outstation cabs with GST bills." />');
     lines.push(`  <meta name="twitter:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
   }
@@ -204,7 +204,7 @@ function buildStructuredData({ siteUrl }) {
       '@type': 'WebPage',
       '@id': `${base}/#webpage`,
       url: `${base}/`,
-      name: 'Car, Tempo & Bus Rental Hyderabad | Sree Ganesh Travels',
+      name: 'Sree Ganesh Travels — Car, Tempo & Bus Rental Hyderabad',
       isPartOf: { '@id': siteId },
       about: { '@id': businessId }
     },
