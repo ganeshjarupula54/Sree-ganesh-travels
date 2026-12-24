@@ -226,9 +226,17 @@ test('All 8 required events dispatch when consented, strip PII, and reject disal
     trip_type: 'outstation'
   });
 
+  // Verify newly added Option B tour package IDs are allowed (goa, gokarna, maharashtra)
+  for (const pkgId of ['goa', 'gokarna', 'maharashtra']) {
+    h.sandbox.__sgtAnalytics.track('tour_package_selected', { package_id: pkgId, package_region: 'Outstation', trip_type: 'outstation' });
+  }
+
   const events = h.eventEntries();
-  assert.equal(events.length, 9);
-  for (const [, p] of events) {
+  assert.equal(events.length, 12);
+  for (const pkgId of ['goa', 'gokarna', 'maharashtra']) {
+    assert.ok(events.some(([, , p]) => p && p.package_id === pkgId), `Expected ${pkgId} in allowed tour packages`);
+  }
+  for (const [, , p] of events) {
     assert.equal(p.customer_name, undefined);
     assert.equal(p.phone, undefined);
     assert.equal(p.pickup, undefined);

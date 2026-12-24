@@ -13,7 +13,7 @@
         image: '/assets/images/fleet-sedan.webp',
         outImage: '/assets/images/fleet-sedan.webp',
         fleetImage: '/assets/images/fleet-sedan.webp',
-        alt: 'White Ford Aspire 5-seater executive sedan in Hyderabad',
+        alt: 'White Maruti Suzuki Dzire 5-seater executive sedan in Hyderabad',
         useCase: 'City rides, airport pickups, solo and corporate travel.',
         localPackages: [
           { id: '4h40k', label: '4 Hrs / 40 Km', price: 1599 },

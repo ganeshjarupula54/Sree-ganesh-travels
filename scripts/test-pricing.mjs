@@ -258,8 +258,8 @@ test('Explicit rejection of invalid vehicles, packages, AC choices, trip types &
   assert.equal(badTrip.total, null);
 });
 
-test('All 7 SEO service pages pull live tariff tables from central VEHICLES without empty or broken output', () => {
-  assert.equal(SEO_SERVICE_PAGES.length, 7);
+test('All 13 SEO service pages pull live tariff tables from central VEHICLES without empty or broken output', () => {
+  assert.equal(SEO_SERVICE_PAGES.length, 13);
   for (const sp of SEO_SERVICE_PAGES) {
     assert.ok(sp.slug && sp.title && sp.h1 && sp.metaDescription);
     const tariffHtml = sp.renderTariffHtml();

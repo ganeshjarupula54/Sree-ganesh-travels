@@ -68,6 +68,22 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+export { REVIEWS };
+
+export function renderReviewsSsrHtml() {
+  return REVIEWS.map(r => {
+    const paragraphs = esc(r.text).replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
+    return `
+      <article class="rev-card">
+        <div>
+          <div class="font-display font-bold text-sm sm:text-[15px] text-navy-900 leading-tight">${esc(r.name)}</div>
+          <div class="text-[11px] text-muted mt-0.5">${esc(r.date)} &middot; ${r.rating}/5 on Google</div>
+          <p class="rev-text text-xs sm:text-sm text-ink leading-relaxed mt-2">&ldquo;${paragraphs}&rdquo;</p>
+        </div>
+      </article>`;
+  }).join('');
+}
+
 export function initReviews() {
   const section = document.getElementById('customer-reviews');
   const track = document.getElementById('rev-track');
@@ -97,7 +113,7 @@ export function initReviews() {
             ${gIcon}
           </div>
           <div class="mb-2.5">
-            <span class="rev-stars inline-flex items-center gap-0.5" aria-label="${r.rating} out of 5 stars">${starSvg.repeat(r.rating)}</span>
+            <span class="rev-stars inline-flex items-center gap-0.5" role="img" aria-label="${r.rating} out of 5 stars">${starSvg.repeat(r.rating)}</span>
           </div>
           <p class="rev-text text-xs sm:text-sm text-ink leading-relaxed">“${paragraphs}”</p>
           ${isLong ? `<button type="button" data-rev-toggle="1" aria-expanded="false"${isDup ? ' tabindex="-1"' : ''} class="rev-toggle-btn mt-2 text-xs font-semibold transition-colors">Read full review</button>` : ''}

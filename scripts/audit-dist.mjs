@@ -24,7 +24,13 @@ const SERVICE_SLUGS = [
   'tempo-traveller-rental-hyderabad',
   'urbania-rental-hyderabad',
   'bus-rental-hyderabad',
-  'car-rental-nallagandla'
+  'car-rental-nallagandla',
+  'airport-taxi-hyderabad',
+  'car-rental-gachibowli',
+  'car-rental-tellapur',
+  'corporate-cab-financial-district',
+  'hyderabad-to-srisailam-cab',
+  'hyderabad-to-tirupati-cab'
 ];
 
 // 0. Validate wrangler.jsonc static assets config
@@ -56,7 +62,10 @@ for (const forbidden of [
   'Multi-Vehicle Fleet',
   '{{'
 ]) {
-  assert.ok(!html.includes(forbidden), `Forbidden token found in dist/index.html: ${forbidden}`);
+  const checkTarget = forbidden === 'Sri Ganesh'
+    ? html.replace(/<div id="rev-track"[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/section>/, '')
+    : html;
+  assert.ok(!checkTarget.includes(forbidden), `Forbidden token found in dist/index.html: ${forbidden}`);
 }
 
 // 2. Duplicate IDs check
@@ -75,7 +84,7 @@ assert.equal([...html.matchAll(/class="faq-toggle-btn\b/g)].length, 5, 'Expected
 assert.ok(html.includes('sgt-logo.'), 'Expected new hashed SGT logo in index.html');
 assert.ok(html.includes('sgt-real-map.'), 'Expected real street map WebP in index.html');
 assert.ok(html.includes('sgt-satellite-map.'), 'Expected real satellite map WebP in index.html');
-assert.ok(html.includes('<noscript data-nosnippet>'), 'Expected data-nosnippet on booking noscript fallback');
+assert.ok(/<div data-nosnippet>\s*<noscript>/.test(html) && !html.includes('<noscript data-nosnippet>'), 'Expected booking noscript fallback wrapped inside <div data-nosnippet>');
 
 // 4. Every asset referenced across HTML and main JS bundle exists in dist/ and images are content-hashed
 const allPages = [
@@ -202,9 +211,19 @@ const autoRental = graph.find(n => n['@type'] === 'AutoRental');
 assert.ok(autoRental, 'Missing AutoRental node in JSON-LD');
 assert.equal(autoRental.name, 'Sree Ganesh Travels');
 assert.equal(autoRental.legalName, 'SRI GANESH TRAVELS SERVICES');
+assert.equal(autoRental.alternateName, 'Sree Ganesh Travels Services');
+assert.equal(autoRental.address?.postalCode, '500019');
+assert.ok(!llmsTxt.includes('500046') && llmsTxt.includes('500019'), 'llms.txt must use confirmed postal code 500019');
+for (const [label, doc] of allPages) {
+  assert.ok(!doc.includes('500046'), `Obsolete postal code 500046 found in ${label}`);
+}
 assert.ok(autoRental.image && /\.[a-f0-9]{8}\.jpg$/.test(autoRental.image), 'JSON-LD image must reference versioned asset');
 assert.ok(autoRental.logo?.url && /\.[a-f0-9]{8}\.png$/.test(autoRental.logo.url), 'JSON-LD logo ImageObject must reference versioned PNG');
 assert.ok(!JSON.stringify(ld).includes('aggregateRating'), 'Must not include fabricated aggregateRating');
+assert.ok(!graph.some(n => n['@type'] === 'BreadcrumbList'), 'Homepage must not emit single-item BreadcrumbList');
+assert.ok(autoRental.geo?.latitude && autoRental.openingHoursSpecification && autoRental.priceRange, 'Homepage AutoRental missing geo, openingHoursSpecification, or priceRange');
+assert.ok(!headers.includes('sgtHeroSmoothIn') && !appJsContent.includes('lottie-web') && !appJsContent.includes('__sgtRoadLottie'), 'Dead Lottie/legacy hero animation must not appear in dist');
+assert.ok(headers.includes('Content-Type: text/html; charset=utf-8') && headers.includes('/llms.txt'), '_headers missing explicit UTF-8 charset for HTML or /llms.txt');
 
 for (const slug of SERVICE_SLUGS) {
   const sDoc = fs.readFileSync(path.join(DIST, `${slug}.html`), 'utf8');

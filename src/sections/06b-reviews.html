@@ -8,7 +8,7 @@
             </h2>
             <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
               <span class="font-display font-extrabold text-navy-900 tabular-nums">4.9</span>
-              <span class="rev-stars inline-flex items-center gap-0.5" aria-label="4.9 out of 5 stars">
+              <span class="rev-stars inline-flex items-center gap-0.5" role="img" aria-label="4.9 out of 5 stars">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.86L12 17.77l-6.18 3.23L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.86L12 17.77l-6.18 3.23L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.86L12 17.77l-6.18 3.23L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
@@ -29,7 +29,7 @@
         </div>
 
         <div class="rev-viewport" role="region" aria-roledescription="carousel" aria-label="Customer reviews scrolling strip from Google">
-          <div id="rev-track" class="rev-track"></div>
+          <div id="rev-track" class="rev-track">{{SSR_REVIEWS_LIST}}</div>
         </div>
       </div>
     </section>

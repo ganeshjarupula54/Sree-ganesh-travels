@@ -99,7 +99,7 @@ function renderOutstationGridHtml(outCat = 'all', outSelectedAc = {}, vehicleIds
           <div>
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h3 class="font-display text-base sm:text-lg font-bold text-navy-900 leading-tight">${escapeHtml(v.name)}</h3>
+                <div class="font-display text-base sm:text-lg font-bold text-navy-900 leading-tight">${escapeHtml(v.name)}</div>
                 <div class="text-xs font-medium text-muted mt-0.5">${escapeHtml(v.seatingLabel)}</div>
               </div>
               <div class="text-right shrink-0">
@@ -171,7 +171,7 @@ function renderFleetCategoriesHtml() {
   return FLEET_CATEGORIES.map(c => `
     <button type="button" data-fleet-cat-jump="${escapeHtml(c.id)}" class="fleet-cat-card group text-left">
       <div class="fleet-cat-media">
-        <img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.alt)}" width="${c.width}" height="${c.height}" loading="eager" decoding="async" class="w-full h-full object-cover img-zoom" />
+        <img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.alt)}" width="${c.width}" height="${c.height}" loading="lazy" decoding="async" class="w-full h-full object-cover img-zoom" />
         <span class="fleet-cat-count">${escapeHtml(c.count)}</span>
       </div>
       <div class="fleet-cat-body">
@@ -288,7 +288,7 @@ function renderPackagesGridHtml(_regionOrIdx = 0, activeIndex = 0) {
     const orbit = getCircularOrbitPos(idx, safeActive, len);
     return `
       <article class="pkg-deck-card" data-orbit="${orbit}" data-pkg-idx="${idx}" data-pkg-id="${escapeHtml(p.id)}" aria-hidden="${orbit === 0 ? 'false' : 'true'}">
-        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" width="560" height="360" loading="eager" fetchpriority="low" decoding="async" />
+        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.alt)}" width="560" height="360" loading="lazy" fetchpriority="low" decoding="async" />
         <div class="pkg-deck-scrim"></div>
         <div class="pkg-deck-bottom">
           <div class="font-display text-base sm:text-xl font-extrabold tracking-tight leading-tight text-white">${escapeHtml(p.name)}</div>
@@ -303,7 +303,7 @@ function renderOutstationToursStripHtml(cat = 'all') {
   const list = cat === 'all' ? OUTSTATION_TOURS_DATA : OUTSTATION_TOURS_DATA.filter(d => d.cat === cat);
   const renderCard = (item, isDup = false) => `
     <button type="button" data-out11-id="${escapeHtml(item.id)}"${isDup ? ' tabindex="-1" aria-hidden="true"' : ''} class="pkg-out11-card group">
-      <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.alt)}" width="560" height="360" loading="eager" fetchpriority="low" decoding="async" />
+      <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.alt)}" width="560" height="360" loading="lazy" fetchpriority="low" decoding="async" />
       <div class="pkg-out11-scrim"></div>
       <div class="absolute inset-x-0 bottom-0 p-2.5 z-[2]">
         <div class="font-display text-xs sm:text-sm font-bold text-white leading-tight drop-shadow-sm">${escapeHtml(item.name)}</div>

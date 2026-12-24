@@ -16,6 +16,7 @@ import {
   renderFaqsHtml
 } from '../src/js/render-shared.js';
 import { SEO_SERVICE_PAGES, renderServicePageHtml } from '../src/js/seo-pages-data.js';
+import { renderReviewsSsrHtml } from '../src/js/reviews.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,8 +53,8 @@ function buildSeoHead({ siteUrl, indexing }) {
   }
   lines.push('  <meta property="og:type" content="website" />');
   lines.push('  <meta property="og:site_name" content="Sree Ganesh Travels" />');
-  lines.push('  <meta property="og:title" content="Sree Ganesh Travels | Car, Tempo &amp; Bus Rental Hyderabad" />');
-  lines.push('  <meta property="og:description" content="Car, Tempo Traveller, Urbania &amp; bus rentals in Hyderabad from ₹1,599. Local, outstation, airport &amp; tour packages. 5–50 seater fleet with GST bills." />');
+  lines.push('  <meta property="og:title" content="Car, Tempo &amp; Bus Rental Hyderabad | Sree Ganesh Travels" />');
+  lines.push('  <meta property="og:description" content="Chauffeur-driven car, Innova Crysta, Tempo Traveller, Urbania &amp; bus rental in Hyderabad from ₹1,599. 24/7 airport, local &amp; outstation cabs with GST bills." />');
   if (siteUrl) {
     lines.push(`  <link rel="canonical" href="${siteUrl}/" />`);
     lines.push(`  <meta property="og:url" content="${siteUrl}/" />`);
@@ -64,8 +65,8 @@ function buildSeoHead({ siteUrl, indexing }) {
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
     lines.push('  <meta name="twitter:card" content="summary_large_image" />');
-    lines.push('  <meta name="twitter:title" content="Sree Ganesh Travels | Car, Tempo &amp; Bus Rental Hyderabad" />');
-    lines.push('  <meta name="twitter:description" content="Car, Tempo Traveller, Urbania &amp; bus rentals in Hyderabad from ₹1,599. Local, outstation, airport &amp; tour packages. 5–50 seater fleet with GST bills." />');
+    lines.push('  <meta name="twitter:title" content="Car, Tempo &amp; Bus Rental Hyderabad | Sree Ganesh Travels" />');
+    lines.push('  <meta name="twitter:description" content="Chauffeur-driven car, Innova Crysta, Tempo Traveller, Urbania &amp; bus rental in Hyderabad from ₹1,599. 24/7 airport, local &amp; outstation cabs with GST bills." />');
     lines.push(`  <meta name="twitter:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
   }
   return lines.join('\n');
@@ -89,9 +90,13 @@ function buildLegalSeoHead({ siteUrl, indexing }, slug, title, description) {
     lines.push(`  <meta property="og:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
     lines.push(`  <meta property="og:image:secure_url" content="${siteUrl}/assets/images/og-share.jpg" />`);
     lines.push('  <meta property="og:image:type" content="image/jpeg" />');
+    lines.push('  <meta property="og:image:alt" content="Sree Ganesh Travels Hyderabad vehicle rentals" />');
     lines.push('  <meta property="og:image:width" content="1200" />');
     lines.push('  <meta property="og:image:height" content="630" />');
     lines.push('  <meta name="twitter:card" content="summary_large_image" />');
+    lines.push(`  <meta name="twitter:title" content="${title}" />`);
+    lines.push(`  <meta name="twitter:description" content="${description}" />`);
+    lines.push(`  <meta name="twitter:image" content="${siteUrl}/assets/images/og-share.jpg" />`);
   }
   return lines.join('\n');
 }
@@ -123,22 +128,39 @@ function buildStructuredData({ siteUrl }) {
     '@id': businessId,
     name: 'Sree Ganesh Travels',
     legalName: 'SRI GANESH TRAVELS SERVICES',
-    alternateName: 'SRI GANESH TRAVELS SERVICES',
+    alternateName: 'Sree Ganesh Travels Services',
     description: 'Local city packages, outstation rentals, airport and railway station transfers, and group transportation across Hyderabad with cars, Tempo Travellers, Urbania vans, and charter buses.',
     telephone: ['+91-88974-75573', '+91-85550-55322'],
     email: 'ganeshjarupula54@gmail.com',
+    priceRange: '₹1,599 - ₹21,500',
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 17.456959,
+      longitude: 78.3060202
+    },
+    openingHoursSpecification: {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+      opens: '00:00',
+      closes: '23:59'
+    },
     areaServed: [
       { '@type': 'Place', name: 'Nallagandla, Hyderabad' },
       { '@type': 'Place', name: 'Gopanapally, Hyderabad' },
       { '@type': 'Place', name: 'Tellapur, Hyderabad' },
       { '@type': 'Place', name: 'Gachibowli, Hyderabad' },
+      { '@type': 'Place', name: 'Financial District, Hyderabad' },
+      { '@type': 'Place', name: 'Kondapur, Hyderabad' },
+      { '@type': 'Place', name: 'Kokapet, Hyderabad' },
+      { '@type': 'Place', name: 'Madhapur, Hyderabad' },
+      { '@type': 'Place', name: 'HITEC City, Hyderabad' },
       { '@type': 'City', name: 'Hyderabad, Telangana, India' }
     ],
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Nallagandla, Gopanapally, Serilingampally',
       addressLocality: 'Hyderabad',
-      postalCode: '500046',
+      postalCode: '500019',
       addressRegion: 'Telangana',
       addressCountry: 'IN'
     },
@@ -175,14 +197,14 @@ function buildStructuredData({ siteUrl }) {
       '@id': siteId,
       url: `${base}/`,
       name: 'Sree Ganesh Travels',
-      alternateName: 'SRI GANESH TRAVELS SERVICES',
+      alternateName: 'Sree Ganesh Travels Services',
       publisher: { '@id': businessId }
     },
     {
       '@type': 'WebPage',
       '@id': `${base}/#webpage`,
       url: `${base}/`,
-      name: 'Sree Ganesh Travels | Car, Tempo & Bus Rental Hyderabad',
+      name: 'Car, Tempo & Bus Rental Hyderabad | Sree Ganesh Travels',
       isPartOf: { '@id': siteId },
       about: { '@id': businessId }
     },
@@ -227,7 +249,10 @@ function buildLlmsTxt(siteUrl) {
     '',
     '## Business Details',
     `- Website: ${base}/`,
-    '- Location: Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046, India',
+    '- Location: Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500019, India',
+    '- Coordinates: 17.456959, 78.3060202',
+    '- Hours: Open 24/7 (Monday to Sunday)',
+    '- Service Areas: Nallagandla, Gopanapally, Tellapur, Gachibowli, Financial District, Kondapur, Kokapet, Madhapur, HITEC City & Greater Hyderabad',
     '- Phones: +91 88974 75573, +91 85550 55322',
     '- Email: ganeshjarupula54@gmail.com',
     '- GSTIN: 36CNRPG1515J1ZV (GST invoices available for office claim)',
@@ -324,9 +349,11 @@ function buildHeaders({ indexing }) {
   return `${common.join('\n')}
 
 /
+  Content-Type: text/html; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate
 
 /*.html
+  Content-Type: text/html; charset=utf-8
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/css/*
@@ -350,6 +377,10 @@ function buildHeaders({ indexing }) {
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
 `;
 }
 
@@ -369,7 +400,12 @@ function buildSitemap(siteUrl) {
     { loc: `${siteUrl}/`, srcs: ['src/index.html', 'src/sections', 'src/js/data.js'], changefreq: 'monthly', priority: '1.0' },
     ...SEO_SERVICE_PAGES.map(sp => ({
       loc: `${siteUrl}/${sp.slug}`,
-      srcs: ['src/js/seo-pages-data.js', 'src/js/data.js'],
+      srcs: [
+        ['airport-taxi-hyderabad', 'car-rental-gachibowli', 'car-rental-tellapur', 'corporate-cab-financial-district', 'hyderabad-to-srisailam-cab', 'hyderabad-to-tirupati-cab'].includes(sp.slug)
+          ? 'src/js/seo-pages-extra.js'
+          : 'src/js/seo-pages-data.js',
+        'src/js/data.js'
+      ],
       changefreq: 'monthly',
       priority: '0.85'
     })),
@@ -510,6 +546,7 @@ async function run() {
     .replace('{{SSR_PACKAGE_DETAIL}}', renderPackageDetailsHtml(PACKAGES_DATA[initialState.pkgDeckIndex], initialState.pkgSelectedTripId, initialState.pkgSelectedVehicleId))
     .replace('{{SSR_PACKAGES_GRID}}', renderPackagesGridHtml(initialState.pkgDeckIndex))
     .replace('{{SSR_PACKAGES_OUT11}}', renderOutstationToursStripHtml())
+    .replace('{{SSR_REVIEWS_LIST}}', renderReviewsSsrHtml())
     .replace('{{SSR_FAQ_LIST}}', renderFaqsHtml(initialState.openFaqIndex))
     .replace('{{BOOKING_SECTION_ATTRS}}', '')
     .replace('{{SEO_HEAD}}', seoHead)
@@ -530,12 +567,12 @@ async function run() {
     'privacy-policy.html': {
       slug: 'privacy-policy',
       title: 'Privacy Policy | Sree Ganesh Travels — Hyderabad',
-      desc: 'Privacy Policy for Sree Ganesh Travels, Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046. How booking enquiry details, WhatsApp transfers, and location maps are handled.'
+      desc: 'Privacy Policy for Sree Ganesh Travels, Hyderabad. Learn how booking enquiries, WhatsApp messages, and privacy-first analytics are handled.'
     },
     'terms-of-service.html': {
       slug: 'terms-of-service',
       title: 'Terms of Service | Sree Ganesh Travels — Hyderabad',
-      desc: 'Terms of Service and Tariff Conditions for Sree Ganesh Travels, Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046 covering local packages, outstation 300 km billing, additional charges, and GST invoices.'
+      desc: 'Terms of Service for Sree Ganesh Travels, Hyderabad covering local packages, outstation 300 km/day billing, extra charges, and GST invoices.'
     }
   };
   for (const [staticPage, meta] of Object.entries(legalMeta)) {

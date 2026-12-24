@@ -16,7 +16,6 @@ module.exports = {
     'is-outstation-active',
     'rental-pane-enter',
     'field-error',
-    'grid-swap-in',
     'shadow-sm',
     'bg-navy-900',
     'text-white',
@@ -54,7 +53,7 @@ module.exports = {
         },
         gold: {
           500: '#D4A23C',
-          600: '#B88728',
+          600: '#8B6212',
           100: '#FBF4E4'
         },
         ivory: '#FAF8F3',

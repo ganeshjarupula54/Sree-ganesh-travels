@@ -15,7 +15,8 @@
   const ALLOWED_TOUR_PKGS = new Set([
     'srisailam', 'yadagirigutta', 'hyderabad-city-tour', 'ramoji-film-city', 'wonderla',
     'tirupati', 'hampi', 'arunachalam', 'kerala-munnar', 'maredumilly', 'visakhapatnam',
-    'chirala', 'vijayawada-durga', 'rameshwaram', 'triyambakeshwar', 'chikballapur'
+    'chirala', 'vijayawada-durga', 'rameshwaram', 'triyambakeshwar', 'chikballapur',
+    'goa', 'gokarna', 'maharashtra'
   ]);
   const ALLOWED_REGIONS = new Set(['Pilgrimage', 'City & Attractions', 'Outstation']);
   const ALLOWED_AC = new Set(['ac', 'non_ac']);

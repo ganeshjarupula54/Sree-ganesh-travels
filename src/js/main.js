@@ -66,6 +66,14 @@ function initApp() {
   }, { passive: true });
   syncScrollChrome();
 
+  // Release hero circular reveal GPU clip-path once animation completes (prevents scroll freeze)
+  const heroMediaEl = document.getElementById('hero-media');
+  if (heroMediaEl) {
+    const finishHeroReveal = () => heroMediaEl.classList.add('sgt-reveal-done');
+    heroMediaEl.addEventListener('animationend', finishHeroReveal, { once: true });
+    setTimeout(finishHeroReveal, 1300);
+  }
+
   // Dynamic copyright year
   const yearEl = document.getElementById('current-year');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -441,18 +449,29 @@ function initApp() {
   renderFleetShowcase({ hydrate: true });
   renderPackages({ hydrate: true });
   renderFaqs({ hydrate: true });
-  initReviews();
   initJourneyForm();
-  initObservers();
   initLoaderAndTabs();
-  attachShimmerToRoot(document);
+  renderIcons();
+
   // Keep shimmer attached when Outstation AC/Non-AC toggles swap card image src
   document.getElementById('outstation-grid')?.addEventListener('click', (e) => {
     if (e.target.closest('.out-ac-btn')) {
       requestAnimationFrame(() => attachShimmerToRoot(document.getElementById('outstation-grid')));
     }
   });
-  renderIcons();
+
+  // Yield non-critical below-the-fold initialization into separate macrotasks to cut mobile main-thread blocking
+  // (SSR HTML already renders all 7 reviews visibly before marquee hydration!)
+  const runIdle = typeof window.requestIdleCallback === 'function'
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 900 })
+    : (fn) => setTimeout(fn, 60);
+  setTimeout(() => {
+    initObservers();
+    attachShimmerToRoot(document);
+  }, 0);
+  runIdle(() => {
+    initReviews();
+  });
 }
 
 if (document.readyState === 'loading') {

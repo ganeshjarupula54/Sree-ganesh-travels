@@ -1,5 +1,6 @@
 import { VEHICLES, PACKAGES_DATA, state as defaultState } from './data.js';
 import { fmtINR, calculateFare } from './pricing.js';
+import { SEO_EXTRA_PAGES } from './seo-pages-extra.js';
 import {
   escapeHtml,
   renderLocalGridHtml,
@@ -230,7 +231,7 @@ const SEO_SERVICE_PAGES = [
     heroHeight: 450,
     lead: 'Chauffeur-driven city packages from 4 Hrs / 40 Km up to 12 Hrs / 120 Km for meetings, family errands, hospital visits, airport runs and city sightseeing across Hyderabad.',
     heroImage: '/assets/images/fleet-sedan.webp',
-    heroAlt: 'White Ford Aspire executive sedan available for hourly local car rental in Hyderabad',
+    heroAlt: 'White Maruti Suzuki Dzire executive sedan available for hourly local car rental in Hyderabad',
     bookingDefaults: { trip: 'local', cat: 'cars', vehicle: 'sedan', localPkg: '8h80k' },
     roadNote: CARS_POSTER_NOTE,
     tariffHeading: 'Hyderabad Local Car & Group Rental Tariffs',
@@ -260,7 +261,7 @@ const SEO_SERVICE_PAGES = [
       { title: 'Transparent Extra Km & Hour Rules', body: 'Extra km charges (₹15/km Sedan, ₹20/km Ertiga, ₹25/km Crysta; ₹30–₹65/km on Tempo & Buses) apply strictly beyond your selected package.' },
       { title: 'GST Tax Invoices Available', body: 'GST bills (GSTIN: 36CNRPG1515J1ZV) are available for corporate and office expense claims upon request in the booking calculator below.' }
     ],
-    relatedSlugs: ['outstation-cabs-hyderabad', 'innova-crysta-rental-hyderabad', 'car-rental-nallagandla'],
+    relatedSlugs: ['outstation-cabs-hyderabad', 'innova-crysta-rental-hyderabad', 'car-rental-nallagandla', 'airport-taxi-hyderabad'],
     faqs: [
       {
         q: 'Which local rental packages are offered for Hyderabad cars?',
@@ -318,7 +319,7 @@ const SEO_SERVICE_PAGES = [
       { title: 'Clear Highway Additions', body: 'Highway tolls, state border taxes, parking fees and daily driver allowance (batta) are additional and clarified transparently before dispatch.' },
       { title: 'AC & Non-AC Group Flexibility', body: 'All Cars and Force Urbania vans operate as AC vehicles, while Tempo Travellers and Buses offer both Non-AC and with AC per-km options.' }
     ],
-    relatedSlugs: ['local-car-rental-hyderabad', 'tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad'],
+    relatedSlugs: ['local-car-rental-hyderabad', 'tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'hyderabad-to-srisailam-cab'],
     faqs: [
       {
         q: 'How does the 300 km per day minimum outstation billing work?',
@@ -418,7 +419,7 @@ const SEO_SERVICE_PAGES = [
       { title: 'Group Tours & Pilgrimages', body: 'Suited for Srisailam, Yadagirigutta, Ramoji Film City, family wedding guest movements and corporate team outings together in one vehicle.' },
       { title: 'Honest Extra-Hour Confirmation', body: 'Local extra-hour charges depend on total trip duration and are shared openly by our fleet team on WhatsApp before confirming.' }
     ],
-    relatedSlugs: ['urbania-rental-hyderabad', 'bus-rental-hyderabad', 'outstation-cabs-hyderabad'],
+    relatedSlugs: ['urbania-rental-hyderabad', 'bus-rental-hyderabad', 'outstation-cabs-hyderabad', 'hyderabad-to-tirupati-cab'],
     faqs: [
       {
         q: 'What are the 12 seater Tempo Traveller rates in Hyderabad?',
@@ -473,7 +474,7 @@ const SEO_SERVICE_PAGES = [
       { title: 'Executive Group Cabin', body: 'Wide panoramic windows, tall standing headroom and refined suspension suited for VIP airport transfers, Financial District delegations and multi-day tours.' },
       { title: 'Transparent Enquiry Extras', body: 'Per our verified tariff poster, Urbania extra km/hr charges beyond 8 Hrs / 80 Km are confirmed directly by the owner rather than guessed.' }
     ],
-    relatedSlugs: ['tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'bus-rental-hyderabad'],
+    relatedSlugs: ['tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'bus-rental-hyderabad', 'corporate-cab-financial-district'],
     faqs: [
       {
         q: 'What seating options are available for Force Urbania in Hyderabad?',
@@ -553,7 +554,7 @@ const SEO_SERVICE_PAGES = [
     shortLabel: 'Car Rental Nallagandla',
     title: 'Car Rental Nallagandla & Gachibowli | Sree Ganesh Travels',
     metaDescription: 'Car, Tempo & Urbania rental from Nallagandla, Gopanapally & Gachibowli, Hyderabad. Local from ₹1,599, airport transfers & outstation. GST bills.',
-    eyebrow: 'SRI GANESH TRAVELS SERVICES · Nallagandla & Gopanapally Hub',
+    eyebrow: 'Sree Ganesh Travels Services · Nallagandla & Gopanapally Hub',
     h1: 'Car & Tempo Rental in Nallagandla, Gopanapally & Gachibowli',
     heroBadge: 'Local Dispatch · West Hyderabad',
     heroWidth: 1280,
@@ -577,8 +578,8 @@ const SEO_SERVICE_PAGES = [
         <div class="bg-navy-900 text-white border border-gold-500/30 rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
           <div>
             <div class="text-xs font-bold uppercase tracking-widest text-gold-500">Verified Local Garage &amp; Dispatch Point</div>
-            <h3 class="font-display font-bold text-lg text-white mt-1">SRI GANESH TRAVELS SERVICES</h3>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1">Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500046</p>
+            <h3 class="font-display font-bold text-lg text-white mt-1">Sree Ganesh Travels Services</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500019</p>
             <p class="text-xs text-slate-200 font-medium mt-1.5">
               Phones: <a href="tel:+918897475573" class="underline hover:text-gold-500">+91 88974 75573</a> &middot; <a href="tel:+918555055322" class="underline hover:text-gold-500">+91 85550 55322</a>
             </p>
@@ -596,10 +597,10 @@ const SEO_SERVICE_PAGES = [
       { title: 'Hourly Cars to 50-Seater Coaches', body: 'Start with a 4 Hrs / 40 Km Sedan at ₹1,599 or hire 12/16 Tempo Travellers, Urbania luxury vans and up to 50-seater charter buses.' },
       { title: 'Direct Owner WhatsApp & GST Billing', body: 'Instant enquiry routing via WhatsApp (+91 88974 75573) with official GST invoices (36CNRPG1515J1ZV) on request.' }
     ],
-    relatedSlugs: ['local-car-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'outstation-cabs-hyderabad'],
+    relatedSlugs: ['local-car-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'outstation-cabs-hyderabad', 'car-rental-gachibowli', 'car-rental-tellapur'],
     faqs: [
       {
-        q: 'Where is Sree Ganesh Travels (SRI GANESH TRAVELS SERVICES) located?',
+        q: 'Where is Sree Ganesh Travels (Sree Ganesh Travels Services) located?',
         a: 'Our local base is at Nallagandla, Gopanapally, Hyderabad, serving Gachibowli, Tellapur, Financial District and surrounding West Hyderabad areas.'
       },
       {
@@ -615,7 +616,8 @@ const SEO_SERVICE_PAGES = [
         a: 'Yes. All 11 vehicles in our fleet (5-seater Sedan up to 50-seater Bus) can be picked up from Nallagandla, Gopanapally or anywhere in Hyderabad.'
       }
     ]
-  }
+  },
+  ...SEO_EXTRA_PAGES
 ];
 
 function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename, bookingHtml, footerHtml, overlaysHtml }) {
@@ -680,7 +682,7 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
       '@id': businessId,
       name: 'Sree Ganesh Travels',
       legalName: 'SRI GANESH TRAVELS SERVICES',
-      alternateName: 'SRI GANESH TRAVELS SERVICES',
+      alternateName: 'Sree Ganesh Travels Services',
       url: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/`,
       logo: {
         '@type': 'ImageObject',
@@ -693,11 +695,23 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
       image: `${cfg.siteUrl || 'https://sreeganeshtravels.in'}/assets/images/og-share.jpg`,
       telephone: ['+91-88974-75573', '+91-85550-55322'],
       email: 'ganeshjarupula54@gmail.com',
+      priceRange: '₹1,599 - ₹21,500',
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: 17.456959,
+        longitude: 78.3060202
+      },
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '00:00',
+        closes: '23:59'
+      },
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Nallagandla, Gopanapally, Serilingampally',
         addressLocality: 'Hyderabad',
-        postalCode: '500046',
+        postalCode: '500019',
         addressRegion: 'Telangana',
         addressCountry: 'IN'
       },
@@ -707,6 +721,11 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
         { '@type': 'Place', name: 'Gopanapally, Hyderabad' },
         { '@type': 'Place', name: 'Tellapur, Hyderabad' },
         { '@type': 'Place', name: 'Gachibowli, Hyderabad' },
+        { '@type': 'Place', name: 'Financial District, Hyderabad' },
+        { '@type': 'Place', name: 'Kondapur, Hyderabad' },
+        { '@type': 'Place', name: 'Kokapet, Hyderabad' },
+        { '@type': 'Place', name: 'Madhapur, Hyderabad' },
+        { '@type': 'Place', name: 'HITEC City, Hyderabad' },
         { '@type': 'City', name: 'Hyderabad, Telangana, India' }
       ]
     },
@@ -754,6 +773,9 @@ function renderServicePageHtml(page, { cfg, cssFilename, ga4Filename, jsFilename
 
   const imgW = page.heroWidth || 720;
   const imgH = page.heroHeight || 450;
+  const waLeadText = `Hi Sree Ganesh Travels, I would like a quote for ${page.shortLabel} in Hyderabad.`;
+  const waLeadUrl = `https://wa.me/918897475573?text=${encodeURIComponent(waLeadText)}`;
+  const waSvg = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.95L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42ZM12.06 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.86 9.86 0 0 1-1.52-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>';
 
   return `<!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
@@ -780,10 +802,10 @@ ${jsonLd}
 
   <header id="site-header" class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200 transition-shadow duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 lg:h-[70px] gap-4">
+      <div class="flex items-center justify-between h-[54px] lg:h-[58px] gap-4">
         <a href="/" class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-full bg-white overflow-hidden shrink-0 border border-slate-200 shadow-sm">
-            <img src="/assets/images/sgt-logo.png" alt="Sree Ganesh Travels logo" width="40" height="40" decoding="async" class="w-full h-full object-contain" />
+          <div class="w-[34px] h-[34px] lg:w-9 lg:h-9 rounded-full bg-white overflow-hidden shrink-0 border border-slate-200 shadow-sm">
+            <img src="/assets/images/sgt-logo.png" alt="Sree Ganesh Travels logo" width="36" height="36" decoding="async" class="w-full h-full object-contain" />
           </div>
           <div class="min-w-0">
             <div class="font-display font-extrabold text-navy-900 text-sm sm:text-base tracking-tight leading-tight truncate">
@@ -805,11 +827,7 @@ ${jsonLd}
         </nav>
 
         <div class="hidden sm:flex items-center gap-4 shrink-0">
-          <a href="tel:+918897475573" class="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 hover:text-gold-600 transition-colors">
-            <i data-lucide="phone" class="w-4 h-4 text-gold-600" aria-hidden="true"></i>
-            <span>88974 75573</span>
-          </a>
-          <a href="#booking-section" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition-colors">
+          <a href="#booking-section" id="header-book-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition-colors">
             <span>Book Now</span>
             <i data-lucide="arrow-right" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
           </a>
@@ -832,54 +850,53 @@ ${jsonLd}
   </header>
 
   <main id="main-content">
-    <!-- Homepage-Matched Dark Editorial Hero with Crisp Vehicle Showcase -->
-    <section class="relative overflow-hidden bg-navy-900 text-white py-9 sm:py-12 lg:py-16 border-b border-navy-800">
-      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" class="mb-5 text-xs text-slate-300 flex items-center gap-2">
-          <a href="/" class="hover:text-gold-500 transition-colors">Home</a>
-          <span aria-hidden="true">/</span>
-          <span class="text-gold-500 font-semibold">${escapeHtml(page.shortLabel)}</span>
-        </nav>
+    <!-- Full-Bleed Blended Editorial Hero (Matches Homepage Visual Language) -->
+    <section class="relative overflow-hidden bg-navy-900 text-white lg:min-h-[460px] xl:min-h-[500px] lg:flex lg:items-center border-b border-navy-800">
+      <div class="relative w-full aspect-[16/9] min-h-[220px] max-h-[340px] overflow-hidden bg-navy-900 lg:aspect-auto lg:min-h-0 lg:max-h-none lg:absolute lg:inset-0">
+        <img src="${escapeHtml(page.heroImage)}" alt="${escapeHtml(page.heroAlt)}" width="${imgW}" height="${imgH}" fetchpriority="high" decoding="sync" class="w-full h-full object-cover object-[58%_50%]" />
+        <div class="hidden lg:block sgt-subhero-desktop-scrim absolute inset-0" aria-hidden="true"></div>
+        <div class="lg:hidden sgt-subhero-mobile-fade absolute inset-0" aria-hidden="true"></div>
+      </div>
 
-        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div class="lg:col-span-6 space-y-4">
-            <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-gold-500 hero-text-shadow">
-              <span class="w-1.5 h-1.5 rounded-full bg-gold-500" aria-hidden="true"></span>
-              <span>${escapeHtml(page.eyebrow)}</span>
-            </div>
-            <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[2.85rem] font-bold text-white leading-[1.1] tracking-tight hero-text-shadow">
-              ${escapeHtml(page.h1)}
-            </h1>
-            <p class="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-              ${escapeHtml(page.lead)}
-            </p>
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <a href="#booking-section" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm shadow-lg transition-colors">
-                <span>Calculate Fare &amp; Book</span>
-                <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
-              </a>
-              <a href="tel:+918897475573" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md border border-white/30 bg-white/10 hover:bg-white/15 text-white font-semibold text-sm backdrop-blur-sm transition-colors">
-                <i data-lucide="phone" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
-                <span>Call 88974 75573</span>
-              </a>
-            </div>
-            <div class="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
-              <span>Nallagandla, Gopanapally &middot; Hyderabad 500046</span>
-              <span class="text-gold-500 font-semibold">GST Invoices: 36CNRPG1515J1ZV</span>
-            </div>
+      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-7 sm:pt-5 sm:pb-9 lg:py-12 xl:py-14">
+        <div class="max-w-xl space-y-3.5">
+          <nav aria-label="Breadcrumb" class="text-[11px] sm:text-xs text-slate-300 flex items-center gap-2 hero-text-shadow">
+            <a href="/" class="hover:text-gold-500 transition-colors">Home</a>
+            <span aria-hidden="true">/</span>
+            <span class="text-gold-500 font-semibold">${escapeHtml(page.shortLabel)}</span>
+          </nav>
+
+          <div class="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-gold-500 hero-text-shadow">
+            <span class="w-1.5 h-1.5 rounded-full bg-gold-500" aria-hidden="true"></span>
+            <span>${escapeHtml(page.eyebrow)}</span>
           </div>
 
-          <div class="lg:col-span-6">
-            <div class="relative rounded-xl overflow-hidden border border-gold-500/35 bg-navy-800 shadow-2xl">
-              <div class="aspect-[16/10] bg-navy-800 overflow-hidden">
-                <img src="${escapeHtml(page.heroImage)}" alt="${escapeHtml(page.heroAlt)}" width="${imgW}" height="${imgH}" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />
-              </div>
-              <div class="px-4 py-2.5 bg-navy-900/95 border-t border-white/10 flex items-center justify-between gap-2 text-xs">
-                <span class="font-semibold text-white truncate">${escapeHtml(page.shortLabel)}</span>
-                <span class="text-gold-500 font-bold shrink-0">${escapeHtml(page.heroBadge)}</span>
-              </div>
-            </div>
+          <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-bold text-white leading-[1.12] tracking-tight hero-text-shadow">
+            ${escapeHtml(page.h1)}
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-100 max-w-lg leading-relaxed hero-text-shadow">
+            ${escapeHtml(page.lead)}
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+            <a href="#booking-section" class="sgt-btn-pro inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-gold-500 hover:bg-gold-600 text-navy-900 font-bold text-sm shadow-lg whitespace-nowrap transition-colors">
+              <span>Calculate Fare</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 sgt-btn-arrow" aria-hidden="true"></i>
+            </a>
+            <a href="${waLeadUrl}" target="_blank" rel="noopener noreferrer" class="sgt-btn-pro wa-btn-surface inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md font-bold text-sm shadow-lg whitespace-nowrap transition-colors">
+              ${waSvg}
+              <span>Message Us</span>
+            </a>
+            <a href="tel:+918897475573" class="sgt-btn-pro inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md border border-white/40 bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur-sm whitespace-nowrap transition-colors tabular-nums">
+              <i data-lucide="phone" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
+              <span>88974 75573</span>
+            </a>
           </div>
+
+          <p class="text-[11px] sm:text-xs text-slate-300 pt-0.5 hero-text-shadow">
+            ${escapeHtml(page.heroBadge)} &middot; Nallagandla, Gopanapally, Hyderabad 500019 &middot; <span class="whitespace-nowrap">GSTIN: 36CNRPG1515J1ZV</span>
+          </p>
         </div>
       </div>
     </section>
@@ -912,7 +929,7 @@ ${jsonLd}
     </div>
 
     <!-- Sleek Black Canvas Highlights & Related Services (Matching "Travel Your Way" Section) -->
-    <section class="py-10 sm:py-14 bg-black text-white border-b border-white/10">
+    <section class="sgt-defer-section py-10 sm:py-14 bg-black text-white border-b border-white/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7 space-y-4">
           <h2 class="font-display text-2xl font-extrabold text-white tracking-tight">${escapeHtml(page.highlightsTitle)}</h2>
@@ -939,10 +956,37 @@ ${jsonLd}
 
 ${configuredBookingHtml}
 
-    <section class="py-10 sm:py-14 bg-white border-b border-slate-200">
+    <section class="sgt-defer-section py-10 sm:py-14 bg-white border-b border-slate-200">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 class="font-display text-2xl font-extrabold text-navy-900 tracking-tight mb-4">Frequently Asked Questions</h2>
         <div id="faq-list" data-ssr="1" class="divide-y divide-slate-200 border-y border-slate-200">${faqHtml}</div>
+      </div>
+    </section>
+
+    <!-- Clean 24/7 Contact & Dispatch Strip -->
+    <section class="sgt-defer-section py-9 sm:py-11 bg-slate-50 border-b border-slate-200" aria-label="Contact and dispatch details">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-1.5 min-w-0">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-gold-600">24/7 Dispatch &amp; GST Billing</div>
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-navy-900 leading-tight">Sree Ganesh Travels Services</h2>
+            <p class="text-xs sm:text-sm text-muted leading-relaxed">
+              Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500019 &middot; GSTIN: <strong class="text-navy-900 font-semibold">36CNRPG1515J1ZV</strong>
+            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm pt-0.5 tabular-nums">
+              <a href="tel:+918897475573" class="font-semibold text-navy-900 hover:text-gold-600 transition-colors">+91 88974 75573</a>
+              <a href="tel:+918555055322" class="font-semibold text-navy-900 hover:text-gold-600 transition-colors">+91 85550 55322</a>
+              <a href="mailto:ganeshjarupula54@gmail.com" class="text-muted hover:text-navy-900 transition-colors">ganeshjarupula54@gmail.com</a>
+              <a href="https://maps.google.com/maps?cid=2464036631670611677" target="_blank" rel="noopener noreferrer" class="font-semibold text-navy-900 hover:text-gold-600 transition-colors">Get Directions &nearr;</a>
+            </div>
+          </div>
+          <div class="flex items-stretch sm:items-center shrink-0">
+            <a href="tel:+918897475573" class="sgt-btn-pro w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm whitespace-nowrap transition-colors">
+              <i data-lucide="phone" class="w-4 h-4 text-gold-500" aria-hidden="true"></i>
+              <span>Call Now</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
