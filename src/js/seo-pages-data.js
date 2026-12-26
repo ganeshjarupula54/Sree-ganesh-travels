@@ -213,7 +213,7 @@ const CARS_POSTER_NOTE = {
 
 const TEMPO_BUS_POSTER_NOTE = {
   point1Title: '(i) Tempo, Urbania & Bus Local (Min. 8 Hrs/80 Km):',
-  point1Text: 'Extra km: 12S ₹30, 16S ₹35, 22S ₹45, 28S ₹50, 40S ₹60, 50S ₹65 (Urbania extra km/hr on enquiry).',
+  point1Text: 'Extra km: 12S ₹30, 16S ₹35, 12S Urbania ₹30, 15S Urbania ₹35, 22S ₹45, 28S ₹50, 40S ₹60, 50S ₹65 (extra hrs on enquiry).',
   point2Title: '(ii) Tempo, Urbania & Bus Outstation (Min. 300 Km/Day):',
   point2Text: 'Non-AC / with AC: 12S ₹28/₹30, 16S ₹33/₹35, 22S ₹43/₹45, 28S ₹45/₹50, 40S ₹55/₹60, 50S ₹60/₹65/km; 12S/15S Urbania ₹40/₹45 (with AC) · Tolls, border tax, parking & driver allowance apply additionally for both Local & Outstation.'
 };
@@ -455,7 +455,7 @@ const SEO_SERVICE_PAGES = [
     bookingDefaults: { trip: 'local', cat: 'urbania', vehicle: 'urbania_12' },
     roadNote: TEMPO_BUS_POSTER_NOTE,
     tariffHeading: 'Force Urbania 12 & 15 Seater Verified Tariffs',
-    tariffSub: 'Force Urbania runs strictly with AC for outstation journeys. Local extra km/hr beyond 8 Hrs / 80 Km are confirmed directly on enquiry.',
+    tariffSub: 'Force Urbania runs strictly with AC for outstation journeys. Local extra km beyond 8 Hrs / 80 Km is ₹30/km (12S) and ₹35/km (15S); extra hours are confirmed on enquiry.',
     renderTariffHtml: () => `
       <div class="space-y-8">
         ${renderInteractiveVehicleCardsSection({
@@ -472,7 +472,7 @@ const SEO_SERVICE_PAGES = [
       { title: '12 Seater Force Urbania', body: '₹13,500 local package (8 Hrs / 80 Km) or ₹40/km with AC for outstation travel (min. 300 km/day = ₹12,000/day base).' },
       { title: '15 Seater Force Urbania', body: '₹16,500 local package (8 Hrs / 80 Km) or ₹45/km with AC for outstation travel (min. 300 km/day = ₹13,500/day base).' },
       { title: 'Executive Group Cabin', body: 'Wide panoramic windows, tall standing headroom and refined suspension suited for VIP airport transfers, Financial District delegations and multi-day tours.' },
-      { title: 'Transparent Enquiry Extras', body: 'Per our verified tariff poster, Urbania extra km/hr charges beyond 8 Hrs / 80 Km are confirmed directly by the owner rather than guessed.' }
+      { title: 'Transparent Extra Km Rates', body: 'Local extra km beyond 8 Hrs / 80 Km is ₹30/km for 12 Seater Urbania and ₹35/km for 15 Seater Urbania; extra hourly charges are confirmed on enquiry.' }
     ],
     relatedSlugs: ['tempo-traveller-rental-hyderabad', 'innova-crysta-rental-hyderabad', 'bus-rental-hyderabad', 'corporate-cab-financial-district'],
     faqs: [
@@ -485,8 +485,8 @@ const SEO_SERVICE_PAGES = [
         a: 'No. Both 12 Seater Urbania (₹40/km) and 15 Seater Urbania (₹45/km) are offered strictly as AC vehicles.'
       },
       {
-        q: 'Why do extra km and extra hours say Contact for details on Urbania local packages?',
-        a: 'Local Force Urbania 8 Hrs / 80 Km base packages (₹13,500 and ₹16,500) are fixed; any usage beyond 8 Hrs / 80 Km is quoted transparently by the owner upon itinerary confirmation rather than guessed.'
+        q: 'What are the extra km charges for Force Urbania local packages?',
+        a: 'Local Force Urbania 8 Hrs / 80 Km packages are ₹13,500 (12S) and ₹16,500 (15S). Extra km is ₹30/km for 12 Seater Urbania and ₹35/km for 15 Seater Urbania; extra hour charges are confirmed directly on enquiry.'
       },
       {
         q: 'Can corporate teams request GST invoices for Force Urbania charters?',
@@ -552,26 +552,26 @@ const SEO_SERVICE_PAGES = [
   {
     slug: 'car-rental-nallagandla',
     shortLabel: 'Car Rental Nallagandla',
-    title: 'Car Rental Nallagandla & Gachibowli | Sree Ganesh Travels',
-    metaDescription: 'Car, Tempo & Urbania rental from Nallagandla, Gopanapally & Gachibowli, Hyderabad. Local from ₹1,599, airport transfers & outstation. GST bills.',
+    title: 'Car Rental Nallagandla & Gopanapally | Sree Ganesh Travels',
+    metaDescription: 'Car, Tempo & Urbania rental from our Nallagandla & Gopanapally base in Hyderabad. Local cabs from ₹1,599, airport transfers & outstation. GST bills.',
     eyebrow: 'Sree Ganesh Travels Services · Nallagandla & Gopanapally Hub',
-    h1: 'Car & Tempo Rental in Nallagandla, Gopanapally & Gachibowli',
+    h1: 'Car & Tempo Rental in Nallagandla & Gopanapally',
     heroBadge: 'Local Dispatch · West Hyderabad',
     heroWidth: 1280,
     heroHeight: 720,
-    lead: 'Operating directly from Nallagandla and Gopanapally, Hyderabad — serving Tellapur, Financial District, Lingampally railway station, Gachibowli and fast Outer Ring Road (ORR) airport transfers.',
+    lead: 'Operating directly from Nallagandla and Gopanapally, Serilingampally, Hyderabad 500019 — doorstep pickups across Nallagandla, Gopanapally, Lingampally railway station, Tellapur and ORR airport transfers.',
     heroImage: '/assets/images/hero-hyderabad-fleet-1280.webp',
-    heroAlt: 'Sree Ganesh Travels white sedan, Ertiga and Innova Crysta fleet in Hyderabad near Gachibowli and Durgam Cheruvu',
+    heroAlt: 'Sree Ganesh Travels white Maruti Suzuki Dzire sedan, Ertiga and Innova Crysta fleet serving Nallagandla and Gopanapally, Hyderabad',
     bookingDefaults: { trip: 'local', cat: 'cars', vehicle: 'sedan', localPkg: '4h40k' },
     roadNote: CARS_POSTER_NOTE,
-    tariffHeading: 'Nallagandla & Gachibowli Local Car Tariffs',
+    tariffHeading: 'Nallagandla & Gopanapally Local Car Tariffs',
     tariffSub: 'Fast local dispatch from our Nallagandla & Gopanapally base—choose Sedan, Ertiga or Innova Crysta hourly slabs below.',
     renderTariffHtml: () => `
       <div class="space-y-8">
         ${renderInteractiveVehicleCardsSection({
           gridMode: 'local',
           vehicleIds: ['sedan', 'ertiga', 'crysta'],
-          heading: 'Local Cars Ready Near Nallagandla & Gachibowli',
+          heading: 'Local Cars Ready in Nallagandla & Gopanapally',
           sub: 'Choose 4h/40k to 12h/120k directly on any car card or tap Book Now to open your trip summary.'
         })}
         ${renderLocalCarsMatrixHtml()}
@@ -884,7 +884,7 @@ ${jsonLd}
               <span>Calculate Fare</span>
               <i data-lucide="arrow-right" class="w-4 h-4 sgt-btn-arrow" aria-hidden="true"></i>
             </a>
-            <a href="${waLeadUrl}" target="_blank" rel="noopener noreferrer" class="sgt-btn-pro wa-btn-surface inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md font-bold text-sm shadow-lg whitespace-nowrap transition-colors">
+            <a href="${waLeadUrl}" target="_blank" rel="noopener noreferrer" data-ga-wa-channel="hero_cta" class="sgt-btn-pro wa-btn-surface inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md font-bold text-sm shadow-lg whitespace-nowrap transition-colors">
               ${waSvg}
               <span>Message Us</span>
             </a>

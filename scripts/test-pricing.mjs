@@ -104,17 +104,18 @@ test('Tempo, Urbania & Bus AC vs Non-AC outstation rates compute accurately', ()
   assert.equal(b50Ac.total, 26000);
 });
 
-test('Zero extras and unknown Urbania extra charges handled without inventing prices', () => {
+test('Zero extras and Urbania extra km (30/35) compute accurately without inventing extra hours', () => {
   const ertigaZero = calculateFare({ tripType: 'local', vehicleId: 'ertiga', localPkgId: '4h40k', extraKm: 0, extraHr: 0 });
   assert.equal(ertigaZero.total, 1999);
 
   const u12 = calculateFare({ tripType: 'local', vehicleId: 'urbania_12', localPkgId: '8h80k', extraKm: 15, extraHr: 2 });
   assert.equal(u12.baseFare, 13500);
-  assert.equal(u12.hasExtraKm, false);
+  assert.equal(u12.hasExtraKm, true);
+  assert.equal(u12.extraKmRate, 30);
+  assert.equal(u12.extraKmCost, 450);
   assert.equal(u12.hasExtraHr, false);
-  assert.equal(u12.extraKmCost, 0);
   assert.equal(u12.extraHrCost, 0);
-  assert.equal(u12.total, 13500);
+  assert.equal(u12.total, 13950);
   assert.ok(u12.exclusions.includes('subject to enquiry'));
 });
 
@@ -168,14 +169,15 @@ test('Numeric upper limits enforce realistic bounds without blocking valid trips
   assert.equal(boundaryLocal.total, 1599 + (5000 * 15) + (120 * 150));
 });
 
-test('Urbania 15-Seater never invents unknown local extra charges', () => {
+test('Urbania 15-Seater applies ₹35/km extra km without inventing extra hour charges', () => {
   const u15 = calculateFare({ tripType: 'local', vehicleId: 'urbania_15', localPkgId: '8h80k', extraKm: 25, extraHr: 3 });
   assert.equal(u15.baseFare, 16500);
-  assert.equal(u15.hasExtraKm, false);
+  assert.equal(u15.hasExtraKm, true);
+  assert.equal(u15.extraKmRate, 35);
+  assert.equal(u15.extraKmCost, 875);
   assert.equal(u15.hasExtraHr, false);
-  assert.equal(u15.extraKmCost, 0);
   assert.equal(u15.extraHrCost, 0);
-  assert.equal(u15.total, 16500);
+  assert.equal(u15.total, 17375);
 });
 
 test('Shared SSR renderers output all vehicles, packages, FAQs and escape HTML safely', () => {

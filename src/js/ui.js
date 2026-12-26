@@ -134,7 +134,62 @@ function setOutstationTourFilter(cat) {
 let pkgAutoTimer = null;
 let pkgHoldUntil = 0;
 let pkgHoverPaused = false;
+let pkgInView = true;
+let pkgViewObserver = null;
+let pkgResizeObserver = null;
+let pkgLastMeasuredWidth = 0;
+let pkgMeasureRaf = 0;
+let out11PauseTimer = null;
 const pkgCanHover = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+function syncPackagePanelMinHeight(force = false) {
+  const detailEl = document.getElementById('pkg-left-detail');
+  if (!detailEl || !detailEl.parentElement) return;
+  const host = detailEl.parentElement;
+  const w = Math.round(detailEl.getBoundingClientRect().width || host.getBoundingClientRect().width);
+  if (w < 100) return;
+  if (!force && pkgLastMeasuredWidth === w) return;
+  pkgLastMeasuredWidth = w;
+
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = `position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:${w}px;z-index:-1;overflow:visible;`;
+  host.appendChild(probe);
+
+  let maxH = 0;
+  try {
+    for (const pkg of PACKAGES_DATA) {
+      const defTrip = (pkg.trips && pkg.trips[0]) || null;
+      const defRate = (defTrip && defTrip.rates && defTrip.rates[0]) || null;
+      const rawHtml = renderPackageDetailsHtml(pkg, defTrip ? defTrip.id : null, defRate ? defRate.vehicleId : null);
+      probe.innerHTML = rawHtml.replace(/\bid="[^"]*"/g, '');
+      const panel = probe.querySelector('.pkg-detail-panel');
+      if (panel) {
+        panel.style.animation = 'none';
+        panel.style.minHeight = '0px';
+        const h = panel.getBoundingClientRect().height;
+        if (h > maxH) maxH = h;
+      }
+    }
+  } finally {
+    probe.remove();
+  }
+
+  if (maxH > 0) {
+    detailEl.style.setProperty('--pkg-panel-min-h', `${Math.ceil(maxH)}px`);
+  }
+}
+
+function pauseOut11MarqueeTemporarily(ms = 8000) {
+  const mq = document.querySelector('.pkg-out11-marquee');
+  if (!mq) return;
+  mq.classList.add('is-paused');
+  if (out11PauseTimer) clearTimeout(out11PauseTimer);
+  out11PauseTimer = window.setTimeout(() => {
+    out11PauseTimer = null;
+    mq.classList.remove('is-paused');
+  }, ms);
+}
 
 function getCircularOrbitPos(idx, activeIdx, len) {
   let diff = ((idx - activeIdx) % len + len) % len;
@@ -209,23 +264,33 @@ function stepPackageDeck(deltaOrIndex, { absolute = false, userAction = false } 
 }
 
 function ensurePkgAutoRotate() {
+  const sec = document.getElementById('packages');
+  if (sec && !pkgViewObserver && typeof window.IntersectionObserver === 'function') {
+    pkgViewObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        pkgInView = entry.isIntersecting;
+        if (pkgInView) syncPackagePanelMinHeight(false);
+      });
+    }, { threshold: 0.05 });
+    pkgViewObserver.observe(sec);
+  }
   if (pkgAutoTimer) return;
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion) return;
   pkgAutoTimer = window.setInterval(() => {
-    if (pkgHoverPaused || document.hidden || Date.now() < pkgHoldUntil) return;
-    const sec = document.getElementById('packages');
-    if (!sec) return;
+    if (!pkgInView || pkgHoverPaused || document.hidden || Date.now() < pkgHoldUntil) return;
+    const pkgSec = document.getElementById('packages');
+    if (!pkgSec) return;
     const active = document.activeElement;
     let hasKeyboardFocus = false;
     try {
-      hasKeyboardFocus = Boolean(active && sec.contains(active) && active.matches && active.matches(':focus-visible'));
+      hasKeyboardFocus = Boolean(active && pkgSec.contains(active) && active.matches && active.matches(':focus-visible'));
     } catch (_) {
       hasKeyboardFocus = false;
     }
     if (hasKeyboardFocus) return;
     stepPackageDeck(1, { userAction: false });
-  }, 2800);
+  }, 4500);
 }
 
 function renderPackages({ hydrate = false } = {}) {
@@ -274,6 +339,7 @@ function renderPackages({ hydrate = false } = {}) {
     delegatedRoots.add(detailEl);
     detailEl.addEventListener('mouseenter', () => { if (pkgCanHover()) pkgHoverPaused = true; });
     detailEl.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
+    detailEl.addEventListener('pointerdown', () => { pkgHoldUntil = Date.now() + 8000; }, { passive: true });
     detailEl.addEventListener('click', (e) => {
       const rateBtn = e.target.closest('[data-pkg-rate-trip]');
       if (rateBtn) {
@@ -324,7 +390,10 @@ function renderPackages({ hydrate = false } = {}) {
 
   if (out11TrackEl && !delegatedRoots.has(out11TrackEl)) {
     delegatedRoots.add(out11TrackEl);
+    out11TrackEl.addEventListener('touchstart', () => pauseOut11MarqueeTemporarily(8000), { passive: true });
+    out11TrackEl.addEventListener('pointerdown', () => pauseOut11MarqueeTemporarily(8000), { passive: true });
     out11TrackEl.addEventListener('click', (e) => {
+      pauseOut11MarqueeTemporarily(8000);
       const card = e.target.closest('[data-out11-id]');
       if (!card) return;
       const item = OUTSTATION_TOURS_DATA.find(d => d.id === card.dataset.out11Id);
@@ -363,7 +432,9 @@ function renderPackages({ hydrate = false } = {}) {
     let touchStartY = null;
     grid.addEventListener('mouseenter', () => { if (pkgCanHover()) pkgHoverPaused = true; });
     grid.addEventListener('mouseleave', () => { pkgHoverPaused = false; });
+    grid.addEventListener('pointerdown', () => { pkgHoldUntil = Date.now() + 8000; }, { passive: true });
     grid.addEventListener('touchstart', (ev) => {
+      pkgHoldUntil = Date.now() + 8000;
       if (ev.touches && ev.touches.length === 1) {
         touchStartX = ev.touches[0].clientX;
         touchStartY = ev.touches[0].clientY;
@@ -405,8 +476,30 @@ function renderPackages({ hydrate = false } = {}) {
 
   ensurePkgAutoRotate();
 
+  if (detailEl && !pkgResizeObserver && typeof window.ResizeObserver === 'function' && detailEl.parentElement) {
+    pkgResizeObserver = new ResizeObserver(() => {
+      if (pkgMeasureRaf) return;
+      pkgMeasureRaf = window.requestAnimationFrame(() => {
+        pkgMeasureRaf = 0;
+        syncPackagePanelMinHeight(false);
+      });
+    });
+    pkgResizeObserver.observe(detailEl.parentElement);
+    window.addEventListener('resize', () => {
+      if (pkgMeasureRaf) return;
+      pkgMeasureRaf = window.requestAnimationFrame(() => {
+        pkgMeasureRaf = 0;
+        syncPackagePanelMinHeight(false);
+      });
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => syncPackagePanelMinHeight(true)).catch(() => {});
+    }
+  }
+
   if (hydrate && grid.children.length > 0 && tabsEl && tabsEl.children.length > 0 && detailEl && detailEl.children.length > 0) {
     syncPackageDeckVisuals(grid, { resetRate: false });
+    syncPackagePanelMinHeight(true);
     return;
   }
 
@@ -417,6 +510,7 @@ function renderPackages({ hydrate = false } = {}) {
   grid.innerHTML = renderPackagesGridHtml(0);
   if (out11TrackEl && out11TrackEl.children.length === 0) out11TrackEl.innerHTML = renderOutstationToursStripHtml(state.outTourCat || 'all');
   syncPackageDeckVisuals(grid, { resetRate: true });
+  syncPackagePanelMinHeight(true);
 }
 
 function renderFaqs({ hydrate = false } = {}) {

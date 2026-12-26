@@ -302,4 +302,18 @@ test('Strict per-event schemas reject out-of-enum & out-of-range params, and con
   assert.equal(configCalls.length, 1, 'Re-granting must not emit duplicate gtag config');
 });
 
+test('Hero Message Us CTA allows hero_cta channel, deduplicates rapid clicks, and drops when opted out', () => {
+  const h = createHarness('granted');
+  h.sandbox.__sgtAnalytics.track('whatsapp_booking_click', { booking_channel: 'hero_cta', has_estimated_fare: false });
+  h.sandbox.__sgtAnalytics.track('whatsapp_booking_click', { booking_channel: 'hero_cta', has_estimated_fare: false });
+  const events = h.eventEntries();
+  assert.equal(events.length, 1, 'Rapid duplicate hero_cta clicks must be suppressed');
+  assert.equal(events[0][1], 'whatsapp_booking_click');
+  assert.equal(events[0][2].booking_channel, 'hero_cta');
+
+  const hDenied = createHarness('denied');
+  hDenied.sandbox.__sgtAnalytics.track('whatsapp_booking_click', { booking_channel: 'hero_cta', has_estimated_fare: false });
+  assert.equal(hDenied.eventEntries().length, 0, 'Opted-out hero_cta clicks must be dropped');
+});
+
 console.log(`\nALL ${passed} GA4 TESTS PASSED!`);

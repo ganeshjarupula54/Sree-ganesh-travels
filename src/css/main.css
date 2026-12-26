@@ -316,8 +316,8 @@ html.sgt-js .reveal-stagger:not(.is-visible) > * {
 }
 .wa-float-anchor {
   position: fixed;
-  right: 14px;
-  bottom: max(18px, env(safe-area-inset-bottom, 18px));
+  right: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom, 14px));
   z-index: 40;
   animation: waWaterFloat 3.6s ease-in-out infinite;
   transition: opacity 220ms ease, visibility 220ms ease;
@@ -352,8 +352,8 @@ body.in-booking-view #mob-sticky-fare-bar {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  height: 48px;
-  min-width: 48px;
+  height: 44px;
+  min-width: 44px;
   border-radius: 9999px;
   background-color: #25D366;
   color: #FFFFFF;
@@ -363,6 +363,12 @@ body.in-booking-view #mob-sticky-fare-bar {
   transition: background-color 320ms ease, box-shadow 320ms ease;
 }
 @media (min-width: 640px) {
+  .wa-fab {
+    height: 48px;
+    min-width: 48px;
+  }
+}
+@media (min-width: 1024px) {
   .wa-fab {
     height: 60px;
     min-width: 60px;
@@ -390,15 +396,25 @@ body.in-booking-view #mob-sticky-fare-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
 }
 .wa-fab-icon-slot svg {
-  width: 25px;
-  height: 25px;
+  width: 23px;
+  height: 23px;
 }
 @media (min-width: 640px) {
+  .wa-fab-icon-slot {
+    width: 48px;
+    height: 48px;
+  }
+  .wa-fab-icon-slot svg {
+    width: 25px;
+    height: 25px;
+  }
+}
+@media (min-width: 1024px) {
   .wa-fab-icon-slot {
     width: 60px;
     height: 60px;
@@ -778,6 +794,10 @@ body.in-booking-view #mob-sticky-fare-bar {
 }
 .pkg-detail-panel {
   width: 100%;
+  min-height: var(--pkg-panel-min-h, auto);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   animation: pkgDetailFade 240ms ease both;
 }
 
@@ -940,6 +960,9 @@ body.in-booking-view #mob-sticky-fare-bar {
   width: max-content;
   animation: pkgOut11Scroll 44s linear infinite;
   will-change: transform;
+}
+.pkg-out11-marquee.is-paused .pkg-out11-track {
+  animation-play-state: paused;
 }
 @media (hover: hover) and (pointer: fine) {
   .pkg-out11-marquee:hover .pkg-out11-track {
@@ -1392,14 +1415,29 @@ body.in-booking-view #mob-sticky-fare-bar {
 #local-rentals,
 #outstation-rentals,
 #fleet,
+.sgt-defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 620px;
+}
+/* Per-section real intrinsic heights (prevents mobile scroll jump while keeping offscreen layout fast) */
 #packages,
 #customer-reviews,
 #booking-section,
 #faq,
-.sgt-defer-section,
 footer {
   content-visibility: auto;
-  contain-intrinsic-size: auto 620px;
+}
+#packages { contain-intrinsic-size: auto 1460px; }
+#customer-reviews { contain-intrinsic-size: auto 507px; }
+#booking-section { contain-intrinsic-size: auto 755px; }
+#faq { contain-intrinsic-size: auto 841px; }
+footer { contain-intrinsic-size: auto 326px; }
+@media (min-width: 1024px) {
+  #packages { contain-intrinsic-size: auto 860px; }
+  #customer-reviews { contain-intrinsic-size: auto 440px; }
+  #booking-section { contain-intrinsic-size: auto 700px; }
+  #faq { contain-intrinsic-size: auto 680px; }
+  footer { contain-intrinsic-size: auto 260px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

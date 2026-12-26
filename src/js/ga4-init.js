@@ -20,7 +20,7 @@
   ]);
   const ALLOWED_REGIONS = new Set(['Pilgrimage', 'City & Attractions', 'Outstation']);
   const ALLOWED_AC = new Set(['ac', 'non_ac']);
-  const ALLOWED_CHANNELS = new Set(['booking_review', 'floating_button']);
+  const ALLOWED_CHANNELS = new Set(['booking_review', 'floating_button', 'hero_cta']);
   const ALLOWED_PHONE_SLOTS = new Set(['primary', 'secondary']);
   const ALLOWED_PLACEMENTS = new Set(['header', 'mobile_menu', 'footer', 'page_link', 'contact_map_card']);
   const ALLOWED_SOURCES = new Set([
@@ -430,6 +430,14 @@
       if (link.id === 'floating-wa-btn') {
         track('whatsapp_booking_click', {
           booking_channel: 'floating_button',
+          has_estimated_fare: false
+        });
+        return;
+      }
+
+      if (link.dataset && link.dataset.gaWaChannel === 'hero_cta') {
+        track('whatsapp_booking_click', {
+          booking_channel: 'hero_cta',
           has_estimated_fare: false
         });
       }

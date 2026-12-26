@@ -129,7 +129,7 @@ function calculateFare(params) {
       ? 'Any applicable tolls, parking or unconfirmed charges will be confirmed by Sree Ganesh Travels.'
       : (hasExtraKm
         ? 'Tolls, parking and driver food allowance are additional. Extra hourly charges are subject to enquiry.'
-        : 'Tolls, parking and driver food allowance are additional. Urbania extra km and extra hourly charges are subject to enquiry.');
+        : 'Tolls, parking and driver food allowance are additional. Extra km and extra hourly charges are subject to enquiry.');
 
     return {
       valid: true,

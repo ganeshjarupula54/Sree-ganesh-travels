@@ -12,7 +12,8 @@ import {
   syncBookingFields,
   validateBookingForm,
   syncAndOpenBooking,
-  resetBookingForm
+  resetBookingForm,
+  setFareTrackingArmed
 } from './booking.js';
 import {
   renderLocalGrid,
@@ -42,8 +43,10 @@ function initApp() {
 
   const header = document.getElementById('site-header');
   const waAnchor = document.querySelector('.wa-float-anchor');
+  const heroSecForUi = document.getElementById('home') || document.querySelector('main > section');
   const bookingSecForUi = document.getElementById('booking-section');
-  const contactSecForUi = document.getElementById('contact');
+  const contactSecForUi = document.getElementById('contact') || document.querySelector('[aria-label="Contact and dispatch details"]');
+  const footerForUi = document.querySelector('footer');
   let scrollUiTick = false;
   const syncScrollChrome = () => {
     scrollUiTick = false;
@@ -52,9 +55,30 @@ function initApp() {
     const isNear = (el) => {
       if (!el) return false;
       const r = el.getBoundingClientRect();
-      return r.top < vh * 0.88 && r.bottom > 90;
+      return r.top < vh * 0.92 && r.bottom > 60;
     };
-    const hideFab = isNear(bookingSecForUi) || isNear(contactSecForUi);
+    const isMobileOrTablet = (window.innerWidth || 1280) < 1024;
+    let overlapsCardBtn = false;
+    if (isMobileOrTablet && waAnchor && !isNear(bookingSecForUi) && !isNear(contactSecForUi) && !isNear(footerForUi) && !isNear(heroSecForUi)) {
+      const fabRect = waAnchor.getBoundingClientRect();
+      if (fabRect.width > 0 && fabRect.height > 0) {
+        const pad = 6;
+        const fl = fabRect.left - pad;
+        const fr = fabRect.right + pad;
+        const ft = fabRect.top - pad;
+        const fb = fabRect.bottom + pad;
+        const ctaBtns = document.querySelectorAll('.local-book-btn, .out-book-btn, .fl-book-btn, .fl-rates-btn, #pkg-left-book-btn');
+        for (let i = 0; i < ctaBtns.length; i++) {
+          const br = ctaBtns[i].getBoundingClientRect();
+          if (br.width === 0 || br.height === 0) continue;
+          if (br.right > fl && br.left < fr && br.bottom > ft && br.top < fb) {
+            overlapsCardBtn = true;
+            break;
+          }
+        }
+      }
+    }
+    const hideFab = isNear(bookingSecForUi) || isNear(contactSecForUi) || isNear(footerForUi) || (isMobileOrTablet && (isNear(heroSecForUi) || overlapsCardBtn));
     if (waAnchor) waAnchor.classList.toggle('is-auto-hidden', hideFab);
     document.body.classList.toggle('in-booking-view', isNear(bookingSecForUi));
   };
@@ -255,11 +279,13 @@ function initApp() {
   }
 
   document.getElementById('bw-trip-type')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
     state.booking.tourPackage = null;
     syncBookingFields({ preserveDays: true });
   });
 
   document.getElementById('bw-category')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
     populateVehicleDropdown(true);
     syncBookingFields({ preserveDays: true });
   });
@@ -272,6 +298,7 @@ function initApp() {
   }, { once: true });
 
   document.getElementById('bw-vehicle')?.addEventListener('change', (e) => {
+    setFareTrackingArmed(true);
     const selectedV = getVehicle(e.target.value);
     state.booking.vehicleSelected = Boolean(e.target.value && selectedV);
     if (state.booking.vehicleSelected) {
@@ -293,15 +320,36 @@ function initApp() {
     document.getElementById('bw-vehicle')?.focus();
   });
 
-  document.getElementById('bw-local-pkg')?.addEventListener('change', updateLiveSummary);
-  document.getElementById('bw-ac')?.addEventListener('change', () => syncBookingFields({ preserveDays: true }));
-  ['bw-extra-km', 'bw-extra-hr', 'bw-est-distance'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', updateLiveSummary);
+  document.getElementById('bw-local-pkg')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
+    updateLiveSummary();
   });
-  document.getElementById('bw-way')?.addEventListener('change', () => syncBookingFields({ preserveDays: true }));
-  document.getElementById('bw-date')?.addEventListener('change', () => syncOutstationFromDates('pickup'));
-  document.getElementById('bw-return-date')?.addEventListener('change', () => syncOutstationFromDates('return'));
-  document.getElementById('bw-days')?.addEventListener('input', syncOutstationReturnFromDays);
+  document.getElementById('bw-ac')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
+    syncBookingFields({ preserveDays: true });
+  });
+  ['bw-extra-km', 'bw-extra-hr', 'bw-est-distance'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', () => {
+      setFareTrackingArmed(true);
+      updateLiveSummary();
+    });
+  });
+  document.getElementById('bw-way')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
+    syncBookingFields({ preserveDays: true });
+  });
+  document.getElementById('bw-date')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
+    syncOutstationFromDates('pickup');
+  });
+  document.getElementById('bw-return-date')?.addEventListener('change', () => {
+    setFareTrackingArmed(true);
+    syncOutstationFromDates('return');
+  });
+  document.getElementById('bw-days')?.addEventListener('input', () => {
+    setFareTrackingArmed(true);
+    syncOutstationReturnFromDays();
+  });
 
   ['bw-name', 'bw-phone', 'bw-pickup', 'bw-destination', 'bw-date', 'bw-time', 'bw-return-date', 'bw-days', 'bw-passengers', 'bw-extra-km', 'bw-extra-hr', 'bw-est-distance'].forEach(id => {
     const el = document.getElementById(id);
@@ -444,33 +492,35 @@ function initApp() {
     }
   });
 
-  renderLocalGrid({ hydrate: true });
-  renderOutstationGrid({ hydrate: true });
-  renderFleetShowcase({ hydrate: true });
-  renderPackages({ hydrate: true });
-  renderFaqs({ hydrate: true });
+  // Yield non-critical below-the-fold initialization into separate macrotasks to cut mobile main-thread blocking
+  // (SSR HTML already renders all grids, FAQs and 7 reviews visibly before JS hydration!)
+  const runIdle = typeof window.requestIdleCallback === 'function'
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 900 })
+    : (fn) => setTimeout(fn, 60);
+
   initJourneyForm();
   initLoaderAndTabs();
-  renderIcons();
+  setTimeout(() => {
+    renderLocalGrid({ hydrate: true });
+    renderOutstationGrid({ hydrate: true });
+    renderFleetShowcase({ hydrate: true });
+    renderPackages({ hydrate: true });
+    renderFaqs({ hydrate: true });
+  }, 0);
+  setTimeout(() => {
+    renderIcons();
+    initObservers();
+    attachShimmerToRoot(document);
+  }, 30);
+  runIdle(() => {
+    initReviews();
+  });
 
   // Keep shimmer attached when Outstation AC/Non-AC toggles swap card image src
   document.getElementById('outstation-grid')?.addEventListener('click', (e) => {
     if (e.target.closest('.out-ac-btn')) {
       requestAnimationFrame(() => attachShimmerToRoot(document.getElementById('outstation-grid')));
     }
-  });
-
-  // Yield non-critical below-the-fold initialization into separate macrotasks to cut mobile main-thread blocking
-  // (SSR HTML already renders all 7 reviews visibly before marquee hydration!)
-  const runIdle = typeof window.requestIdleCallback === 'function'
-    ? (fn) => window.requestIdleCallback(fn, { timeout: 900 })
-    : (fn) => setTimeout(fn, 60);
-  setTimeout(() => {
-    initObservers();
-    attachShimmerToRoot(document);
-  }, 0);
-  runIdle(() => {
-    initReviews();
   });
 }
 

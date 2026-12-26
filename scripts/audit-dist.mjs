@@ -233,7 +233,23 @@ for (const slug of SERVICE_SLUGS) {
   assert.ok(Array.isArray(sLd['@graph']) && sLd['@graph'].some(n => n['@type'] === 'BreadcrumbList'), `Missing BreadcrumbList on ${slug}`);
   assert.ok(sLd['@graph'].some(n => n['@type'] === 'FAQPage'), `Missing FAQPage on ${slug}`);
   assert.ok(!JSON.stringify(sLd).includes('aggregateRating'), `Must not include fabricated aggregateRating on ${slug}`);
+  assert.ok(sDoc.includes('data-ga-wa-channel="hero_cta"'), `Missing hero_cta GA4 tracking attr on ${slug}`);
 }
+
+// Regression checks for preserved homepage title/H1, Urbania 30/35 extra km, local SEO targeting, and marquee touch-pause CSS
+assert.ok(html.includes('<title>Sree Ganesh Travels — Car, Tempo &amp; Bus Rental Hyderabad</title>'), 'Homepage title must be strictly preserved');
+assert.ok(/Car, Tempo &amp; Bus Rental[\s\S]{0,120}in Hyderabad\./.test(html), 'Homepage H1 must be strictly preserved');
+assert.ok(html.includes('12 Seater Urbania (Rs.30/-)') && html.includes('15 Seater Urbania (Rs.35/-)'), 'NOTE banner must include Urbania 30/35 extra km');
+assert.ok(html.includes('12 Seater Urbania') && html.includes('₹30/km') && html.includes('15 Seater Urbania') && html.includes('₹35/km'), 'Local modal must include Urbania 30/35 extra km');
+assert.ok(!html.includes('Contact for details'), 'Urbania extra km must no longer show Contact for details on homepage');
+
+const nallaDoc = fs.readFileSync(path.join(DIST, 'car-rental-nallagandla.html'), 'utf8');
+assert.ok(nallaDoc.includes('<title>Car Rental Nallagandla &amp; Gopanapally | Sree Ganesh Travels</title>'), 'Nallagandla title must target Nallagandla & Gopanapally');
+assert.ok(!nallaDoc.match(/<h1[^>]*>[\s\S]*?Gachibowli[\s\S]*?<\/h1>/i), 'Nallagandla H1 must not target Gachibowli');
+const gachiDoc = fs.readFileSync(path.join(DIST, 'car-rental-gachibowli.html'), 'utf8');
+assert.ok(gachiDoc.match(/<h1[^>]*>[\s\S]*?Gachibowli[\s\S]*?<\/h1>/i), 'Gachibowli H1 must target Gachibowli');
+assert.ok(cssContent.includes('.pkg-out11-marquee.is-paused'), 'CSS must support touch-pause on outstation marquee');
+assert.ok(cssContent.includes('#packages{contain-intrinsic-size:auto 1460px}'), 'Packages must use accurate mobile intrinsic height (not 620px guess)');
 
 // 9. No inline event handlers or extra static scripts (JSON-LD + deferred ga4 + deferred app)
 assert.equal([...html.matchAll(/\bon[a-z]+="/g)].length, 0, 'Found inline event handler');

@@ -10,6 +10,17 @@ import { trackEvent, registerRevokeHandler } from './analytics.js';
 let toastTimer = null;
 let fareTrackTimer = null;
 let liveRegionTimer = null;
+let fareTrackingArmed = false;
+
+function setFareTrackingArmed(armed) {
+  fareTrackingArmed = Boolean(armed);
+  if (!fareTrackingArmed) {
+    if (fareTrackTimer) {
+      clearTimeout(fareTrackTimer);
+      fareTrackTimer = null;
+    }
+  }
+}
 
 function announceFareUpdate(message, immediate = false) {
   if (liveRegionTimer) {
@@ -45,7 +56,8 @@ registerRevokeHandler(() => {
 
 function scheduleFareEvent(payload, liveMessage) {
   cancelFareTimer();
-  if (liveMessage) announceFareUpdate(liveMessage, false);
+  if (liveMessage && fareTrackingArmed) announceFareUpdate(liveMessage, false);
+  if (!fareTrackingArmed) return;
   fareTrackTimer = setTimeout(() => {
     fareTrackTimer = null;
     trackEvent('fare_calculated', payload);
@@ -1039,7 +1051,10 @@ function scheduleFareEvent(payload, liveMessage) {
     }
 
     function syncAndOpenBooking(opts) {
-      const { tripType, vehicleId, localPkgId, extraKm, extraHr, acPref, destination, pickup, days, estDist, way, needGst, tourPackage } = opts || {};
+      const { tripType, category, vehicleId, localPkgId, extraKm, extraHr, acPref, destination, pickup, days, estDist, way, needGst, tourPackage, silent } = opts || {};
+
+      if (silent) setFareTrackingArmed(false);
+      else setFareTrackingArmed(true);
 
       const prevTripType = document.getElementById('bw-trip-type').value;
       const hadTourPackage = Boolean(state.booking.tourPackage);
@@ -1048,10 +1063,16 @@ function scheduleFareEvent(payload, liveMessage) {
       state.booking.tourPackage = tourPackage ? { ...tourPackage } : null;
       if (tripType) document.getElementById('bw-trip-type').value = tripType;
 
-      document.getElementById('bw-category').value = 'all';
+      const ALLOWED_CATS = new Set(['all', 'cars', 'tempo', 'urbania', 'buses']);
+      const vehicleObj = vehicleId ? getVehicle(vehicleId) : null;
+      let resolvedCat = (category && ALLOWED_CATS.has(category)) ? category : 'all';
+      if (vehicleObj && resolvedCat !== 'all' && vehicleObj.category !== resolvedCat) {
+        resolvedCat = vehicleObj.category;
+      }
+      document.getElementById('bw-category').value = resolvedCat;
       populateVehicleDropdown(false);
 
-      if (vehicleId && getVehicle(vehicleId)) {
+      if (vehicleId && vehicleObj) {
         document.getElementById('bw-vehicle').value = vehicleId;
         state.booking.vehicleSelected = true;
         state.booking.choosingVehicle = false;
@@ -1103,6 +1124,7 @@ function scheduleFareEvent(payload, liveMessage) {
     }
 
     function resetBookingForm() {
+      setFareTrackingArmed(false);
       cancelFareTimer();
       announceFareUpdate('');
       state.booking.tourPackage = null;
@@ -1193,5 +1215,6 @@ export {
   validateBookingForm,
   buildReviewAndWhatsApp,
   syncAndOpenBooking,
-  resetBookingForm
+  resetBookingForm,
+  setFareTrackingArmed
 };
