@@ -199,7 +199,21 @@ for (const ic of manifest.icons) {
   assert.ok(fs.existsSync(path.join(DIST, ic.src.replace(/^\//, ''))), `Missing manifest icon: ${ic.src}`);
 }
 const llmsTxt = fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8');
-assert.ok(llmsTxt.includes('Sree Ganesh Travels') && llmsTxt.includes('https://sreeganeshtravels.in/'), 'Invalid llms.txt');
+const llmsLinks = [...llmsTxt.matchAll(/\[[^\]]+\]\((https:\/\/[^)\s]+)\)/g)].map(m => m[1]);
+assert.ok(llmsTxt.includes('# Sree Ganesh Travels'), 'llms.txt missing H1 heading');
+assert.ok(llmsLinks.includes('https://sreeganeshtravels.in/'), 'llms.txt missing Markdown link to homepage');
+for (const slug of SERVICE_SLUGS) {
+  assert.ok(llmsLinks.includes(`https://sreeganeshtravels.in/${slug}`), `llms.txt missing Markdown link for /${slug}`);
+}
+for (const extraUrl of [
+  'https://sreeganeshtravels.in/privacy-policy',
+  'https://sreeganeshtravels.in/terms-of-service',
+  'https://sreeganeshtravels.in/sitemap.xml'
+]) {
+  assert.ok(llmsLinks.includes(extraUrl), `llms.txt missing Markdown link for ${extraUrl}`);
+}
+const llmsWithoutMdLinks = llmsTxt.replace(/\[[^\]]+\]\(https:\/\/[^)\s]+\)/g, '');
+assert.ok(!/https?:\/\//.test(llmsWithoutMdLinks), 'llms.txt contains bare unlinked URL(s) outside Markdown link syntax');
 const secTxt = fs.readFileSync(path.join(DIST, '.well-known', 'security.txt'), 'utf8');
 assert.ok(secTxt.includes('Canonical: https://sreeganeshtravels.in/.well-known/security.txt') && secTxt.includes('Expires:'), 'Invalid security.txt');
 

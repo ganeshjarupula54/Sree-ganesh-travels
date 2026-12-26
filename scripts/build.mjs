@@ -248,7 +248,7 @@ function buildLlmsTxt(siteUrl) {
     '> Hyderabad local city packages, outstation highway rentals, RGIA airport transfers, railway station pickups, and group/corporate coach charters from Nallagandla, Gopanapally, Serilingampally, Hyderabad.',
     '',
     '## Business Details',
-    `- Website: ${base}/`,
+    `- Website: [Sree Ganesh Travels](${base}/)`,
     '- Location: Nallagandla, Gopanapally, Serilingampally, Hyderabad, Telangana 500019, India',
     '- Coordinates: 17.456959, 78.3060202',
     '- Hours: Open 24/7 (Monday to Sunday)',
@@ -281,17 +281,17 @@ function buildLlmsTxt(siteUrl) {
     lines.push(`- ${d.name} (${d.state})`);
   }
 
-  lines.push('', '## Service Guides', `- Home & Live Fare Calculator: ${base}/`);
+  lines.push('', '## Service Guides', `- [Home & Live Fare Calculator](${base}/)`);
   for (const sp of SEO_SERVICE_PAGES) {
-    lines.push(`- ${sp.shortLabel}: ${base}/${sp.slug}`);
+    lines.push(`- [${sp.shortLabel}](${base}/${sp.slug})`);
   }
 
   lines.push(
     '',
     '## Policies & Discovery',
-    `- Privacy Policy: ${base}/privacy-policy`,
-    `- Terms of Service: ${base}/terms-of-service`,
-    `- Sitemap: ${base}/sitemap.xml`,
+    `- [Privacy Policy](${base}/privacy-policy)`,
+    `- [Terms of Service](${base}/terms-of-service)`,
+    `- [Sitemap](${base}/sitemap.xml)`,
     ''
   );
   return lines.join('\n');
